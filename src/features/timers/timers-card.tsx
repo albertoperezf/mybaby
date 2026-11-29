@@ -311,33 +311,33 @@ export function TimersCard() {
             <Button
               variant="sleep"
               size="lg"
-              className="flex-col gap-1 rounded-[1.75rem] !px-2 !text-base"
+              className="gap-1.5 rounded-[1.75rem] !px-2 !text-sm sm:gap-2 sm:!px-4 sm:!text-base"
               onClick={handleStartSleep}
             >
-              <Moon aria-hidden className="size-6 text-sleep" />
-              {t("timer.sleep")}
+              <Moon aria-hidden className="size-4 shrink-0 text-sleep sm:size-5" />
+              <span className="truncate">{t("timer.sleep")}</span>
             </Button>
           )}
           {!breast && (
             <Button
               variant="feed"
               size="lg"
-              className="flex-col gap-1 rounded-[1.75rem] !px-2 !text-base"
+              className="gap-1.5 rounded-[1.75rem] !px-2 !text-sm sm:gap-2 sm:!px-4 sm:!text-base"
               onClick={() => {
                 const ts = Date.now();
                 setBreastTimer(baby.id, toggleBreastSide(null, baby.id, "left", ts));
                 setNow(ts);
               }}
             >
-              <Heart aria-hidden className="size-6 text-feed" />
-              {t("timer.breast")}
+              <Heart aria-hidden className="size-4 shrink-0 text-feed sm:size-5" />
+              <span className="truncate">{t("timer.breast")}</span>
             </Button>
           )}
           {!pump && (
             <Button
               variant="secondary"
               size="lg"
-              className="flex-col gap-1 rounded-[1.75rem] !border-remind/30 !bg-remind-tint !px-2 !text-base !font-bold !text-remind-ink"
+              className="gap-1.5 rounded-[1.75rem] !border-remind/30 !bg-remind-tint !px-2 !text-sm !font-bold !text-remind-ink sm:gap-2 sm:!px-4 sm:!text-base"
               onClick={() => {
                 const ts = Date.now();
                 setPumpUnit(settings.volumeUnit);
@@ -345,8 +345,8 @@ export function TimersCard() {
                 setNow(ts);
               }}
             >
-              <Droplet aria-hidden className="size-6 text-remind" />
-              {t("timer.pump")}
+              <Droplet aria-hidden className="size-4 shrink-0 text-remind sm:size-5" />
+              <span className="truncate">{t("timer.pump")}</span>
             </Button>
           )}
         </div>

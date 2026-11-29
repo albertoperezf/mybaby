@@ -56,7 +56,7 @@ export function QuickActions() {
                 key={ml}
                 variant="feed"
                 size="lg"
-                className={clsx("rounded-[1.75rem] text-2xl", hit && "animate-pop ring-2 ring-primary")}
+                className={clsx("gap-2.5 rounded-[1.75rem] text-2xl", hit && "animate-pop ring-2 ring-primary")}
                 onClick={() => {
                   flash(key);
                   void logFeeding([baby.id], { at: Date.now(), amountMl: ml, enteredUnit: unit });
@@ -64,9 +64,9 @@ export function QuickActions() {
                 aria-label={t("home.logAmount", { amount: formatVolume(ml, unit) })}
               >
                 {hit ? (
-                  <Check aria-hidden className="size-7 text-ok" strokeWidth={3} />
+                  <Check aria-hidden className="size-7 shrink-0 text-ok" strokeWidth={3} />
                 ) : (
-                  <BottleIcon level={PRESET_LEVELS[i]} className="size-7 text-feed" />
+                  <BottleIcon level={PRESET_LEVELS[i]} className="size-7 shrink-0 text-feed" />
                 )}
                 {formatVolume(ml, unit)}
               </Button>
@@ -76,7 +76,7 @@ export function QuickActions() {
             <Button
               size="lg"
               variant="primary"
-              className={clsx("rounded-[1.75rem]", confirmed === "feed-last" && "animate-pop ring-2 ring-fg/40")}
+              className={clsx("gap-2.5 rounded-[1.75rem]", confirmed === "feed-last" && "animate-pop ring-2 ring-fg/40")}
               onClick={() => {
                 flash("feed-last");
                 void logFeeding([baby.id], { at: Date.now(), amountMl: last.amountMl, enteredUnit: unit });
@@ -84,9 +84,9 @@ export function QuickActions() {
               aria-label={t("home.logLast", { amount: formatVolume(last.amountMl, unit) })}
             >
               {confirmed === "feed-last" ? (
-                <Check aria-hidden className="size-7" strokeWidth={3} />
+                <Check aria-hidden className="size-7 shrink-0" strokeWidth={3} />
               ) : (
-                <BottleIcon level={bottleFillLevel(last.amountMl)} className="size-7" />
+                <BottleIcon level={bottleFillLevel(last.amountMl)} className="size-7 shrink-0" />
               )}
               <span className="flex flex-col items-start leading-tight">
                 <span className="text-xs font-semibold opacity-85">{t("quick.last")}</span>
@@ -94,8 +94,8 @@ export function QuickActions() {
               </span>
             </Button>
           ) : (
-            <Button size="lg" variant="ghost" className="rounded-[1.75rem] border-2 border-dashed border-line" onClick={() => openQuickLog({ tab: "feed" })}>
-              <Plus aria-hidden className="size-6" />
+            <Button size="lg" variant="ghost" className="gap-2.5 rounded-[1.75rem] border-2 border-dashed border-line" onClick={() => openQuickLog({ tab: "feed" })}>
+              <Plus aria-hidden className="size-6 shrink-0" />
               {t("home.other")}
             </Button>
           )}
@@ -113,18 +113,21 @@ export function QuickActions() {
                 key={type}
                 variant="diaper"
                 size="lg"
-                className={clsx("flex-col gap-1 rounded-[1.75rem] !px-2 !text-base", hit && "animate-pop ring-2 ring-primary")}
+                className={clsx(
+                  "gap-1.5 rounded-[1.75rem] !px-2 !text-sm sm:gap-2 sm:!px-4 sm:!text-base",
+                  hit && "animate-pop ring-2 ring-primary",
+                )}
                 onClick={() => {
                   flash(key);
                   void logDiaper([baby.id], type);
                 }}
               >
                 {hit ? (
-                  <Check aria-hidden className="size-6 text-ok" strokeWidth={3} />
+                  <Check aria-hidden className="size-4 shrink-0 text-ok sm:size-5" strokeWidth={3} />
                 ) : (
-                  <DiaperIcon type={type} className="size-6 text-diaper" />
+                  <DiaperIcon type={type} className="size-4 shrink-0 text-diaper sm:size-5" />
                 )}
-                {t(`diaper.${type}` as MessageKey)}
+                <span className="truncate">{t(`diaper.${type}` as MessageKey)}</span>
               </Button>
             );
           })}
