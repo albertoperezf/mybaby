@@ -174,13 +174,21 @@ textarea {
 input[type="date"],
 input[type="datetime-local"],
 input[type="time"] {
-  display: block;
+  display: flex;
+  align-items: center;
+  height: 3rem;
   width: 100%;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
   -webkit-appearance: none;
   appearance: none;
+}
+
+input[type="date"]::-webkit-date-and-time-value,
+input[type="datetime-local"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value {
+  text-align: left;
 }
 
 /* Bottom sheet built on <dialog> for free focus trapping and Escape handling. */

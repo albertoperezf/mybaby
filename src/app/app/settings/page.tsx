@@ -15,9 +15,10 @@ import { BabySheet } from "@/features/babies/baby-form";
 import { DecryptBackupSheet, ExportBackupSheet } from "@/features/backup/backup-sheets";
 import { isEncryptedBackupText } from "@/features/backup/crypto";
 import { rebaseForBaby } from "@/features/vaccines/repo";
+import { shouldShowVitaminD } from "@/features/vitamind/logic";
 import { useLocale, useT } from "@/i18n";
 import { readStorageStatus, requestPersistence, type StorageStatus } from "@/lib/pwa";
-import { formatDayTime } from "@/lib/time";
+import { formatDayTime, toDateInput } from "@/lib/time";
 
 const bytes = (n?: number) => (n === undefined ? "-" : n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
 
@@ -33,7 +34,9 @@ export default function SettingsPage() {
   const [storage, setStorage] = useState<StorageStatus>({ persisted: null });
   const [importMode, setImportMode] = useState<"merge" | "replace">("merge");
   const [importMsg, setImportMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [todayIso] = useState(() => toDateInput(Date.now()));
   const fileRef = useRef<HTMLInputElement>(null);
+  const vitDVisible = shouldShowVitaminD(baby, todayIso);
 
   useEffect(() => {
     void readStorageStatus().then(setStorage);
@@ -233,6 +236,17 @@ export default function SettingsPage() {
                 </select>
               )}
             </Field>
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface2 p-3">
+              <div>
+                <p className="text-sm font-semibold">{t("vitD.settingsLabel", { name: baby.name })}</p>
+                <p className="text-xs text-muted">{t("vitD.settingsHint")}</p>
+              </div>
+              <Switch
+                checked={vitDVisible}
+                onChange={(v) => void updateBaby(baby.id, { vitaminD: v })}
+                label={t("vitD.settingsLabel", { name: baby.name })}
+              />
+            </div>
           </Card>
         </div>
 

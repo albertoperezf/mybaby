@@ -543,4 +543,22 @@ export const es: Record<keyof typeof en, string> = {
   "report.vaccinesGiven": "Dosis administradas",
   "report.vaccinesUpcoming": "Pendientes y próximas",
   "report.disclaimer": "Resumen personal generado localmente por MyBabyLog. Solo informativo; no es un dispositivo médico ni un diagnóstico.",
+
+  // daily vitamin D
+  "vitD.title": "Vitamina D diaria",
+  "vitD.notGiven": "Sin dar hoy",
+  "vitD.givenAt": "Dada hoy · {at}",
+  "vitD.giveNow": "Dar {dose}",
+  "vitD.done": "Lista hoy",
+  "vitD.logged": "Vitamina D registrada ({dose})",
+  "vitD.weekSummary": "{n} de 7 días",
+  "vitD.streak": "Racha de {n} días",
+  "vitD.reminderLabel": "Recordatorio diario (9:00)",
+  "vitD.reminderTitle": "Vitamina D para {name}",
+  "vitD.whyToggle": "¿Por qué Vitamina D?",
+  "vitD.whyBody": "La vitamina D ayuda a absorber el calcio para formar huesos fuertes y prevenir el raquitismo. Los CDC, la AAP y la AEP recomiendan 400 UI al día desde los primeros días hasta los 12 meses en bebés con lactancia materna o mixta, y con fórmula si toman menos de ~950 ml (32 oz) al día. Confirma siempre la dosis y duración con tu pediatra.",
+  "vitD.hide": "Ocultar tarjeta",
+  "vitD.hiddenToast": "Tarjeta de Vitamina D oculta (puedes reactivarla en Ajustes)",
+  "vitD.settingsLabel": "Mostrar tarjeta diaria de Vitamina D para {name}",
+  "vitD.settingsHint": "Se muestra automáticamente hasta los 12 meses. Desactívala cuando tu pediatra indique dejarla.",
 };

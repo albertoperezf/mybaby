@@ -8,6 +8,7 @@ import { TodayTimeline } from "@/features/feeding/timeline";
 import { useRecent } from "@/features/feeding/use-recent";
 import { BackupNudge, InstallHint } from "@/features/nudges";
 import { TimersCard } from "@/features/timers/timers-card";
+import { VitaminDCard } from "@/features/vitamind/vitamin-d-card";
 import { useT } from "@/i18n";
 
 export default function HomePage() {
@@ -25,6 +26,7 @@ export default function HomePage() {
       <div className="flex min-w-0 flex-col gap-5">
         {ready ? (
           <>
+            <VitaminDCard medications={medications} now={now} />
             <StatTiles days={summary} feedings={feedings} sleeps={sleeps} now={now} />
             <TodayTimeline
               feedings={feedings}

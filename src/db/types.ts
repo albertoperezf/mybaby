@@ -22,6 +22,8 @@ export interface Baby {
   color: string;
   avatar?: string; // a single emoji
   vaccineSchedule?: VaccineScheduleId | "none";
+  /** Override daily Vitamin D card visibility on Home (undefined = auto for babies under 12 months). */
+  vitaminD?: boolean;
   archivedAt?: number;
   createdAt: number;
   updatedAt: number;

@@ -420,6 +420,18 @@ test.describe("medications", () => {
     await expect(page.getByText("Vitamin D · 400 IU").first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Load 2 more weeks" })).toHaveCount(0);
   });
+
+  test("daily Vitamin D check-in on Home logs dose, updates 7-day strip, and toggles daily reminder", async ({ page }) => {
+    await onboard(page);
+    await expect(page.getByRole("heading", { name: "Daily Vitamin D" })).toBeVisible();
+    await page.getByRole("button", { name: "Give 400 IU" }).click();
+    await expect(page.getByText("Vitamin D logged (400 IU)")).toBeVisible();
+    await expect(page.getByText("1 of 7 days")).toBeVisible();
+
+    await page.getByRole("switch", { name: "Daily 9:00 AM reminder" }).click();
+    await page.getByRole("link", { name: "Reminders" }).first().click();
+    await expect(page.getByText("Vitamin D for Ada")).toBeVisible();
+  });
 });
 
 test.describe("doctor visits", () => {

@@ -31,7 +31,10 @@ export async function addBaby(input: BabyInput): Promise<Baby> {
   return baby;
 }
 
-export async function updateBaby(id: ID, input: Partial<BabyInput> & Pick<Partial<Baby>, "vaccineSchedule">): Promise<void> {
+export async function updateBaby(
+  id: ID,
+  input: Partial<BabyInput> & Pick<Partial<Baby>, "vaccineSchedule" | "vitaminD">,
+): Promise<void> {
   await db.babies.update(id, { ...input, updatedAt: Date.now() });
 }
 

@@ -25,6 +25,7 @@ export const babySchema = z.object({
   color: z.string().max(20),
   avatar: z.string().max(16).optional(),
   vaccineSchedule: z.enum(["us", "es", "none"]).optional(),
+  vitaminD: z.boolean().optional(),
   archivedAt: ts.optional(),
   ...record,
 });

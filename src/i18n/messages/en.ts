@@ -541,4 +541,22 @@ export const en = {
   "report.vaccinesGiven": "Doses given",
   "report.vaccinesUpcoming": "Due & upcoming",
   "report.disclaimer": "Personal summary generated locally by MyBabyLog. Informational only — not a medical device or diagnosis.",
+
+  // daily vitamin D
+  "vitD.title": "Daily Vitamin D",
+  "vitD.notGiven": "Not given today",
+  "vitD.givenAt": "Given today · {at}",
+  "vitD.giveNow": "Give {dose}",
+  "vitD.done": "Done today",
+  "vitD.logged": "Vitamin D logged ({dose})",
+  "vitD.weekSummary": "{n} of 7 days",
+  "vitD.streak": "{n}-day streak",
+  "vitD.reminderLabel": "Daily 9:00 AM reminder",
+  "vitD.reminderTitle": "Vitamin D for {name}",
+  "vitD.whyToggle": "Why Vitamin D?",
+  "vitD.whyBody": "Vitamin D helps babies absorb calcium to build strong bones and prevent rickets. CDC and AAP recommend 400 IU/day starting shortly after birth through 12 months for breastfed and mixed-fed babies, and for formula-fed babies drinking less than 32 oz (~950 ml) per day. Always confirm dose and duration with your pediatrician.",
+  "vitD.hide": "Hide card",
+  "vitD.hiddenToast": "Vitamin D card hidden (re-enable in Settings)",
+  "vitD.settingsLabel": "Show daily Vitamin D card for {name}",
+  "vitD.settingsHint": "Shown automatically under 12 months. Turn off anytime if your pediatrician advises stopping.",
 };

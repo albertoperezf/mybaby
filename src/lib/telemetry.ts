@@ -9,6 +9,7 @@ export type FeatureEvent =
   | "pump_timer"
   | "growth_logged"
   | "medication_logged"
+  | "vitamin_d_logged"
   | "visit_logged"
   | "report_printed"
   | "backup_export"
