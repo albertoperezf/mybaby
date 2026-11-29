@@ -56,6 +56,7 @@ export function TimersCard() {
   const sleepSec = activeSleep ? Math.max(0, Math.floor((now - activeSleep.startedAt) / 1000)) : 0;
   const breastTimes = breast ? breastElapsed(breast, now) : null;
   const pumpSec = pump ? pumpElapsed(pump, now) : 0;
+  const idleCount = (!activeSleep ? 1 : 0) + (!breast ? 1 : 0) + (!pump ? 1 : 0);
 
   async function handleStartSleep() {
     await startSleep(baby.id, Date.now());
@@ -299,8 +300,13 @@ export function TimersCard() {
       )}
 
       {/* Quick-start buttons for whichever timers are not currently active */}
-      {(!activeSleep || !breast || !pump) && (
-        <div className="grid grid-cols-3 gap-3">
+      {idleCount > 0 && (
+        <div
+          className={clsx(
+            "grid gap-3",
+            idleCount === 3 ? "grid-cols-3" : idleCount === 2 ? "grid-cols-2" : "grid-cols-1",
+          )}
+        >
           {!activeSleep && (
             <Button
               variant="sleep"

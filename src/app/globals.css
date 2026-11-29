@@ -148,12 +148,14 @@ html {
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-sans);
+  overflow-x: clip;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
 
 body {
   min-height: 100dvh;
+  overflow-x: clip;
   overscroll-behavior-y: none;
 }
 
@@ -168,6 +170,19 @@ textarea {
   font: inherit;
 }
 
+/* iOS Safari gives date/datetime-local inputs an intrinsic min-width that overflows narrow sheets unless overridden. */
+input[type="date"],
+input[type="datetime-local"],
+input[type="time"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 /* Bottom sheet built on <dialog> for free focus trapping and Escape handling. */
 dialog.sheet {
   position: fixed;
@@ -177,11 +192,13 @@ dialog.sheet {
   max-width: 34rem;
   max-height: 92dvh;
   padding: 0;
+  box-sizing: border-box;
   border: 1px solid var(--border);
   border-bottom: 0;
   border-radius: 2rem 2rem 0 0;
   background: var(--surface);
   color: var(--fg);
+  overflow-x: hidden;
   overflow-y: auto;
 }
 dialog.sheet[open] {

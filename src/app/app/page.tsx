@@ -16,13 +16,13 @@ export default function HomePage() {
   const ready = summary && feedings && diapers && sleeps && medications;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
-      <div className="flex flex-col gap-5">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="flex min-w-0 flex-col gap-5">
         <Hero />
         <TimersCard />
         <QuickActions />
       </div>
-      <div className="flex flex-col gap-5">
+      <div className="flex min-w-0 flex-col gap-5">
         {ready ? (
           <>
             <StatTiles days={summary} feedings={feedings} sleeps={sleeps} now={now} />

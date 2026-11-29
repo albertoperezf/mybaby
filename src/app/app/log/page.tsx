@@ -90,7 +90,7 @@ export default function LogPage() {
     <div>
       <PageTitle>{t("nav.log")}</PageTitle>
       {recent && feedings && sleeps && (
-        <div className="mb-4 grid gap-4 lg:grid-cols-2">
+        <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
           <StatTiles days={recent} feedings={feedings.filter((f) => f.at >= now - 7 * 86_400_000)} sleeps={sleeps} now={now} />
           <DailyTotalsChart days={recent.slice(-7)} />
         </div>

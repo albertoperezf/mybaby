@@ -105,7 +105,7 @@ export default function MedicationsPage() {
             {recent.length > 0 && (
               <section aria-label={t("med.recent")} className="print:hidden">
                 <SectionTitle>{t("med.recent")}</SectionTitle>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {recent.map((item) => {
                     const doseText = formatDose(item.dose, unitLabel(item.unit));
                     return (

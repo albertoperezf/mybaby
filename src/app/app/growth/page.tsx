@@ -118,7 +118,7 @@ export default function GrowthPage() {
         {t("nav.growth")}
       </PageTitle>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Card className="flex flex-col gap-4">
           <Segmented
             label={t("growth.measure")}

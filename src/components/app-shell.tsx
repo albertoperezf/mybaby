@@ -218,8 +218,8 @@ function Frame({ settings, babies, baby, children }: FrameProps) {
             <div className="min-w-0 flex-1 overflow-x-auto">{babies.length > 1 ? switcher : <BrandMark />}</div>
             <ThemeToggle toDarkLabel={t("theme.toDark")} toLightLabel={t("theme.toLight")} />
           </header>
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-44 pt-4 lg:p-8 lg:pb-28 print:p-0">
-            <div>
+          <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pb-44 pt-4 lg:p-8 lg:pb-28 print:p-0">
+            <div className="min-w-0">
               <DueBanner />
               {children}
             </div>
@@ -229,31 +229,27 @@ function Frame({ settings, babies, baby, children }: FrameProps) {
 
       <nav
         aria-label={t("nav.main")}
-        className="fixed inset-x-0 bottom-0 z-30 rounded-t-[1.75rem] border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-soft lg:hidden print:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 rounded-t-[1.75rem] border-t border-line bg-surface px-2 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-1.5 shadow-soft lg:hidden print:hidden"
       >
-        <ul className="mx-auto grid max-w-xl grid-cols-5">
-          {NAV.map(({ href, label, icon: Icon, also }) => (
-            <li key={href}>
-              <Link
-                href={href}
-                aria-current={isActive(href, also) ? "page" : undefined}
-                className={clsx(
-                  "flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs",
-                  isActive(href, also) ? "font-extrabold text-fg" : "font-semibold text-muted",
-                )}
-              >
-                <span
+        <ul className="mx-auto grid max-w-xl grid-cols-5 gap-1">
+          {NAV.map(({ href, label, icon: Icon, also }) => {
+            const active = isActive(href, also);
+            return (
+              <li key={href} className="min-w-0">
+                <Link
+                  href={href}
+                  aria-current={active ? "page" : undefined}
                   className={clsx(
-                    "grid h-8 w-14 place-items-center rounded-full transition",
-                    isActive(href, also) && "bg-feed-tint text-feed-ink",
+                    "flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1.5 text-[11px] transition active:scale-[0.96]",
+                    active ? "bg-feed-tint font-extrabold text-feed-ink" : "font-semibold text-muted hover:text-fg",
                   )}
                 >
-                  <Icon aria-hidden className="size-6" />
-                </span>
-                {t(label)}
-              </Link>
-            </li>
-          ))}
+                  <Icon aria-hidden className="size-5 shrink-0" strokeWidth={active ? 2.4 : 2} />
+                  <span className="max-w-full truncate">{t(label)}</span>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </nav>
 

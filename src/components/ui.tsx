@@ -82,7 +82,7 @@ export const inputClass =
 export function Field({ label, hint, children }: { label: string; hint?: string; children: (id: string) => ReactNode }) {
   const id = useId();
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-medium">
         {label}
       </label>
@@ -334,8 +334,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         className="pointer-events-none fixed inset-x-0 bottom-[calc(10rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 lg:bottom-28"
       >
         {toast && (
-          <div className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl border border-line bg-fg px-4 py-3 text-bg shadow-lg">
-            <span key={toast.id} aria-hidden className="animate-pop grid size-7 shrink-0 place-items-center rounded-full bg-bg text-fg">
+          <div
+            key={toast.id}
+            className="animate-rise pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl border border-line bg-fg px-4 py-3 text-bg shadow-xl ring-2 ring-primary/30"
+          >
+            <span aria-hidden className="animate-pop grid size-7 shrink-0 place-items-center rounded-full bg-bg text-fg">
               <Check className="size-4" strokeWidth={3} />
             </span>
             <span className="flex-1 text-sm font-semibold">{toast.message}</span>

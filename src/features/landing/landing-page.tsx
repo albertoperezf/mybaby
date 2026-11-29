@@ -116,7 +116,7 @@ export function LandingPage() {
             ✦
           </span>
 
-          <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">
             <div className="flex flex-col items-start gap-5">
               <span className="inline-flex items-center gap-2 rounded-full bg-surface/85 px-3.5 py-1.5 text-xs font-extrabold text-feed-ink shadow-soft">
                 <ShieldCheck aria-hidden className="size-4 text-feed" />
@@ -171,7 +171,7 @@ export function LandingPage() {
             <p className="mt-1 text-muted">{c.sectionSub}</p>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-6">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
             {/* 1. Feeding & Diapers */}
             <article className="flex flex-col justify-between gap-4 rounded-[1.75rem] border border-line bg-surface p-6 shadow-soft md:col-span-3">
               <div>
@@ -283,14 +283,14 @@ export function LandingPage() {
         </section>
 
         {/* Install as PWA + final CTA */}
-        <section className="grid gap-4 md:grid-cols-2">
+        <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="rounded-[1.75rem] border border-line bg-surface p-6 shadow-soft">
             <div className="flex items-center gap-2.5">
               <Smartphone aria-hidden className="size-5 text-primary" />
               <h2 className="text-lg font-extrabold">{c.installTitle}</h2>
             </div>
             <p className="mt-1 text-sm text-muted">{c.installSub}</p>
-            <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+            <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-2xl bg-surface2 p-3.5">
                 <dt className="text-xs font-extrabold uppercase tracking-wide text-muted">{c.iosTitle}</dt>
                 <dd className="mt-1 text-sm font-semibold">{c.iosStep}</dd>
