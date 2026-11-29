@@ -109,11 +109,14 @@ export function TodayTimeline({
   if (entries.length === 0) return null;
 
   return (
-    <Card className="!px-0">
+    <Card className="overflow-hidden !px-0">
       <div className="px-4 sm:px-5">
         <SectionTitle>{t("home.today")}</SectionTitle>
       </div>
-      <ul className="flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:px-5" aria-label={t("home.today")}>
+      <ul
+        className="flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 sm:scroll-px-5 sm:px-5"
+        aria-label={t("home.today")}
+      >
         {entries.map((e) => (
           <li
             key={e.id}
