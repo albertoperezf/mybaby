@@ -137,7 +137,7 @@ export default function ReportPage() {
     <div className="flex flex-col gap-5">
       {/* Screen-only controls */}
       <div className="flex flex-col gap-4 print:hidden">
-        <Link href="/app/visits" className="inline-flex w-fit items-center gap-1.5 text-sm font-bold text-primary hover:underline">
+        <Link href="/app/visits" className="inline-flex min-h-11 w-fit items-center gap-1.5 text-sm font-bold text-primary hover:underline">
           <ArrowLeft aria-hidden className="size-4" />
           {t("report.back")}
         </Link>

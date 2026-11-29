@@ -175,9 +175,9 @@ export function VitaminDCard({ medications, now }: { medications: Medication[]; 
             type="button"
             onClick={hideCard}
             aria-label={t("vitD.hide")}
-            className="inline-flex min-h-9 items-center gap-1 rounded-xl px-2 text-xs font-semibold text-muted hover:bg-surface2 hover:text-fg"
+            className="grid size-11 place-items-center rounded-xl text-muted hover:bg-surface2 hover:text-fg"
           >
-            <EyeOff aria-hidden className="size-3.5" />
+            <EyeOff aria-hidden className="size-4" />
           </button>
         </div>
       </div>

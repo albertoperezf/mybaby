@@ -211,6 +211,14 @@ function Frame({ settings, babies, baby, children }: FrameProps) {
               </Link>
             ))}
           </nav>
+          <button
+            type="button"
+            onClick={() => openQuickLog()}
+            className="mt-auto inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-primary px-5 text-base font-bold text-primary-fg shadow-soft transition active:scale-[0.98]"
+          >
+            <Plus aria-hidden className="size-5" />
+            {t("quick.title")}
+          </button>
         </aside>
 
         <div className="flex min-w-0 flex-col">
@@ -253,15 +261,17 @@ function Frame({ settings, babies, baby, children }: FrameProps) {
         </ul>
       </nav>
 
-      {/* Thumb-zone quick action, reachable one-handed from any screen. */}
-      <button
-        type="button"
-        aria-label={t("quick.title")}
-        onClick={() => openQuickLog()}
-        className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-40 grid size-16 place-items-center rounded-full bg-primary text-primary-fg shadow-xl ring-4 ring-bg transition active:scale-95 lg:bottom-8 lg:right-8 print:hidden"
-      >
-        <Plus aria-hidden className="size-8" />
-      </button>
+      {/* Thumb-zone quick action on mobile (desktop uses the sidebar button so nothing floats over cards). */}
+      {!pathname.startsWith("/app/settings") && !pathname.startsWith("/app/report") && (
+        <button
+          type="button"
+          aria-label={t("quick.title")}
+          onClick={() => openQuickLog()}
+          className="fixed bottom-[calc(4.9rem+env(safe-area-inset-bottom))] right-4 z-40 grid size-14 place-items-center rounded-full bg-primary text-primary-fg shadow-xl ring-4 ring-bg transition active:scale-95 lg:hidden print:hidden"
+        >
+          <Plus aria-hidden className="size-7" />
+        </button>
+      )}
 
       <QuickLogSheet
         open={quick.open}

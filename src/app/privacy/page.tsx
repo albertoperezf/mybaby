@@ -5,8 +5,8 @@ export const metadata: Metadata = { title: "Privacy" };
 
 export default function Privacy() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 px-5 py-12 leading-relaxed">
-      <Link href="/" className="text-primary underline">
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 px-5 pb-12 pt-[calc(env(safe-area-inset-top)+2rem)] leading-relaxed">
+      <Link href="/" className="inline-flex min-h-11 w-fit items-center font-semibold text-primary underline">
         Back
       </Link>
       <h1 className="text-3xl font-bold">Privacy</h1>

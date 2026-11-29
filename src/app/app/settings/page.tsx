@@ -331,7 +331,7 @@ export default function SettingsPage() {
               <ShieldCheck aria-hidden className="mt-0.5 size-5 shrink-0" />
               {t("onboarding.disclaimer")}
             </p>
-            <Link href="/privacy" className="text-sm font-medium text-primary underline">
+            <Link href="/privacy" className="inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary underline">
               {t("settings.privacy")}
             </Link>
             <Button variant="danger" onClick={eraseAll}>

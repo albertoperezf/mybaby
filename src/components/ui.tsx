@@ -134,7 +134,7 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
       aria-label={label}
       onClick={() => onChange(!checked)}
       className={clsx(
-        "relative h-8 w-14 shrink-0 rounded-full border border-line transition",
+        "relative h-8 w-14 shrink-0 rounded-full border border-line transition before:absolute before:-inset-x-1 before:-inset-y-1.5 before:content-['']",
         checked ? "bg-primary" : "bg-surface2",
       )}
     >
