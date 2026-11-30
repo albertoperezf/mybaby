@@ -5,14 +5,19 @@ import {
   ArrowRight,
   Bell,
   Check,
+  ChevronDown,
   Clock,
   Droplets,
+  FileText,
+  Flag,
   Lock,
   Milk,
   Moon,
   Pill,
+  RefreshCw,
   ShieldCheck,
   Smartphone,
+  Stethoscope,
   Syringe,
   TrendingUp,
 } from "lucide-react";
@@ -61,6 +66,40 @@ function WhoCurveGraphic() {
         <circle key={cx} cx={cx} cy={cy} r="5" fill="var(--surface)" stroke="var(--growth)" strokeWidth="3" />
       ))}
     </svg>
+  );
+}
+
+/** Three static rings mirroring the Home screen's feed, diaper and nap trackers. */
+function GlanceGraphic({ labels }: { labels: readonly string[] }) {
+  const rings = [
+    { stroke: "var(--feed)", progress: 0.62, tint: "bg-feed-tint text-feed-ink" },
+    { stroke: "var(--diaper)", progress: 0.35, tint: "bg-diaper-tint text-diaper-ink" },
+    { stroke: "var(--sleep)", progress: 0.8, tint: "bg-sleep-tint text-sleep-ink" },
+  ];
+  const r = 20;
+  const circ = 2 * Math.PI * r;
+  return (
+    <div className="flex items-end gap-4" aria-hidden>
+      {rings.map((ring, i) => (
+        <div key={labels[i]} className="flex flex-col items-center gap-1.5">
+          <svg viewBox="0 0 52 52" className="size-14 -rotate-90">
+            <circle cx="26" cy="26" r={r} fill="none" stroke="var(--surface2)" strokeWidth="6" />
+            <circle
+              cx="26"
+              cy="26"
+              r={r}
+              fill="none"
+              stroke={ring.stroke}
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeDasharray={circ}
+              strokeDashoffset={circ * (1 - ring.progress)}
+            />
+          </svg>
+          <span className={clsx("rounded-xl px-2.5 py-1 text-xs font-extrabold", ring.tint)}>{labels[i]}</span>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -216,6 +255,48 @@ export function LandingPage() {
               </div>
             </article>
 
+            {/* 2b. At a glance trackers */}
+            <article className="flex flex-col justify-between gap-4 rounded-[1.75rem] border border-line bg-surface p-6 shadow-soft md:col-span-3">
+              <div>
+                <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-feed-tint text-feed-ink">
+                  <Clock aria-hidden className="size-5 text-feed" />
+                </span>
+                <h3 className="mt-3 text-lg font-extrabold">{c.bento.glanceTitle}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-muted">{c.bento.glanceBody}</p>
+              </div>
+              <GlanceGraphic labels={c.bento.glanceChips} />
+            </article>
+
+            {/* 2c. Share with your partner */}
+            <article className="flex flex-col justify-between gap-4 rounded-[1.75rem] border border-line bg-surface p-6 shadow-soft md:col-span-3">
+              <div>
+                <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-sleep-tint text-sleep-ink">
+                  <RefreshCw aria-hidden className="size-5 text-sleep" />
+                </span>
+                <h3 className="mt-3 text-lg font-extrabold">{c.bento.shareTitle}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-muted">{c.bento.shareBody}</p>
+              </div>
+              <div className="flex flex-col gap-3" aria-hidden>
+                <div className="flex items-center gap-3">
+                  <span className="grid size-12 place-items-center rounded-2xl bg-feed-tint text-feed-ink">
+                    <Smartphone className="size-6 text-feed" />
+                  </span>
+                  <RefreshCw className="size-5 text-muted" />
+                  <span className="grid size-12 place-items-center rounded-2xl bg-diaper-tint text-diaper-ink">
+                    <Smartphone className="size-6 text-diaper" />
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {c.bento.shareChips.map((chip, i) => (
+                    <span key={chip} className="inline-flex items-center gap-1.5 rounded-xl bg-surface2 px-3 py-1.5 text-xs font-bold text-fg">
+                      {i === 0 && <Lock className="size-3.5 text-primary" />}
+                      {chip}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </article>
+
             {/* 3. Growth WHO curves */}
             <article className="flex flex-col justify-between rounded-[1.75rem] border border-line bg-surface p-6 shadow-soft md:col-span-4">
               <div>
@@ -247,6 +328,25 @@ export function LandingPage() {
               </div>
             </article>
 
+            {/* 4b. Visits, milestones & report */}
+            <article className="flex flex-col justify-between gap-4 rounded-[1.75rem] border border-line bg-surface p-6 shadow-soft md:col-span-3">
+              <div>
+                <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-growth-tint text-growth-ink">
+                  <Stethoscope aria-hidden className="size-5 text-growth" />
+                </span>
+                <h3 className="mt-3 text-lg font-extrabold">{c.bento.carePlanTitle}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-muted">{c.bento.carePlanBody}</p>
+              </div>
+              <div className="flex flex-wrap gap-2" aria-hidden>
+                {[Stethoscope, Flag, FileText].map((Icon, i) => (
+                  <span key={c.bento.carePlanChips[i]} className="inline-flex items-center gap-1.5 rounded-xl bg-growth-tint px-3 py-1.5 text-xs font-extrabold text-growth-ink">
+                    <Icon className="size-3.5" />
+                    {c.bento.carePlanChips[i]}
+                  </span>
+                ))}
+              </div>
+            </article>
+
             {/* 5. Reminders & Night mode */}
             <article className="flex flex-col justify-between gap-4 rounded-[1.75rem] border border-line bg-surface p-6 shadow-soft md:col-span-3">
               <div>
@@ -265,7 +365,7 @@ export function LandingPage() {
             </article>
 
             {/* 6. Private & Offline */}
-            <article className="flex flex-col justify-between gap-4 rounded-[1.75rem] border border-line bg-surface p-6 shadow-soft md:col-span-3">
+            <article className="flex flex-col justify-between gap-4 rounded-[1.75rem] border border-line bg-surface p-6 shadow-soft md:col-span-6">
               <div>
                 <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-surface2 text-fg">
                   <Lock aria-hidden className="size-5 text-primary" />
@@ -300,6 +400,7 @@ export function LandingPage() {
                 <dd className="mt-1 text-sm font-semibold">{c.androidStep}</dd>
               </div>
             </dl>
+            <p className="mt-3 text-sm text-muted">{c.installNote}</p>
           </div>
 
           <div
@@ -319,6 +420,23 @@ export function LandingPage() {
                 <ArrowRight aria-hidden className="size-5" />
               </Link>
             </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="faq-heading" className="flex flex-col gap-4">
+          <h2 id="faq-heading" className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+            {c.faqHeading}
+          </h2>
+          <div className="flex flex-col gap-2">
+            {c.faq.map((item) => (
+              <details key={item.q} className="group rounded-2xl border border-line bg-surface shadow-soft">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 font-bold [&::-webkit-details-marker]:hidden">
+                  {item.q}
+                  <ChevronDown aria-hidden className="size-5 shrink-0 text-muted transition group-open:rotate-180" />
+                </summary>
+                <p className="px-5 pb-4 text-sm leading-relaxed text-muted">{item.a}</p>
+              </details>
+            ))}
           </div>
         </section>
 

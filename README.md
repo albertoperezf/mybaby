@@ -2,7 +2,7 @@
 
 A private, offline-first PWA for newborn care: feeding and diaper log, reminders, and growth tracking with WHO percentile curves. Built with Next.js (App Router) and deployed on Vercel (`https://mybabylog.vercel.app`).
 
-**All data stays on the device** (IndexedDB via Dexie). No accounts, no database, no ads. The production CSP (`connect-src 'self'`) stops the app from contacting any other origin. The only telemetry is cookieless, anonymous Vercel Web Analytics and Speed Insights (page paths and performance timings, served from the site's own `/_vercel` path), disclosed on the privacy page. Enable both in the Vercel project (Analytics and Speed Insights tabs) after deploying.
+**Private by default: data stays on the device** (IndexedDB via Dexie). No accounts, no ads. The production CSP (`connect-src 'self'`) stops the app from contacting any other origin. Optionally, two parents can share a baby through an end-to-end-encrypted relay (see [Optional: share a baby with your partner](#optional-share-a-baby-with-your-partner)); without the relay's storage variables the app is fully on-device. The only telemetry is cookieless, anonymous Vercel Web Analytics and Speed Insights (page paths and performance timings, served from the site's own `/_vercel` path), disclosed on the privacy page. Enable both in the Vercel project (Analytics and Speed Insights tabs) after deploying.
 
 ## Features (MVP)
 
@@ -10,6 +10,8 @@ A private, offline-first PWA for newborn care: feeding and diaper log, reminders
 - **Timers (sleep, breast, pump)**: one-tap live timers on the home screen that survive page reloads — sleep (start/wake up, today's total + nap count), breastfeeding (left/right side switcher and pause), and pumping (side, timer, optional amount; kept separate from baby intake totals). Manual logging and editing for past sleeps, breastfeeds and pump sessions in Quick Log and Log.
 - **Diapers**: wet / dirty / both / dry.
 - **Stats**: last fed X ago, daily totals, average interval, 7-day chart.
+- **At-a-glance trackers**: the Home hero shows one to three live rings (time since last feed, diaper change and nap), chosen per device in Settings or from the hero's customize button. The layout adapts to the count; diaper interval and awake window are configurable (nap defaults to a typical awake window for the baby's age).
+- **Share with your partner**: sync one baby between two phones with an invite link (end-to-end encrypted, no accounts); join from the invite link or by pasting it into an installed app; stop sharing at any time. Needs the optional relay storage below.
 - **Reminders**: "next feeding in X hours" with quiet hours, custom reminders (vitamin, medicine, appointment, other; once/daily/weekly), snooze and dismiss, in-app alarms with notifications, `.ics` calendar export.
 - **Growth**: weight, length and head circumference per visit, charted against WHO Child Growth Standards (0-5 years) with percentiles; corrected age for preterm babies.
 - **Vaccines**: pick a schedule per baby (US CDC 2025 or Spain AEP 2026), see each dose with its recommended window, due-now / upcoming status and "needs 4+ weeks after the previous dose" rules, record a dose in one tap or with date, lot number and clinic, skip a dose, add other vaccines (travel, catch-up), progress summary, optional "visit coming up" reminders, print-friendly vaccine record and CSV export. Schedules live in [src/features/vaccines/schedule-data.ts](src/features/vaccines/schedule-data.ts) with source links and review dates. Informational only: the pediatrician decides what and when, and regional calendars differ.
@@ -68,7 +70,7 @@ tests/            vitest;  e2e/  playwright
 
 Key decisions
 
-- **Records are sync-ready from day one**: ULID ids, `updatedAt`, `deletedAt` tombstones and `deviceId` on every row. Import merges by id with last-write-wins, which is the foundation for the planned end-to-end encrypted sync.
+- **Records are sync-ready from day one**: ULID ids, `updatedAt`, `deletedAt` tombstones and `deviceId` on every row. Import and partner sync merge by id with last-write-wins.
 - **Canonical units**: ml, grams, millimetres and UTC epoch milliseconds are stored. Display units are converted. Each entry also stores its IANA time zone, and "days" are bucketed in that zone with a configurable day-start hour (2 AM feeds count toward the previous evening).
 - **Schema changes** go in new `db.version(n)` blocks in [src/db/schema.ts](src/db/schema.ts) and bump `EXPORT_SCHEMA_VERSION` when the export shape changes.
 - **WHO data** is the official LMS tables (weight-, length/height- and head-circumference-for-age, 0-5 years), sampled weekly into `src/lib/who/who-lms.json` (~40 KB, lazy-loaded). Rebuild with `python3 scripts/build-who-data.py <dir of xlsx>`. Source: WHO Child Growth Standards.
@@ -79,6 +81,14 @@ Key decisions
 Browsers cannot wake a fully closed web app without a server. By default reminders fire while the app is open or running in the background (a timer, plus a re-check when the app returns to the foreground), show an OS notification if permitted, and set the app badge. For anything critical, use **Add to calendar (.ics)** so the phone's calendar alerts even when the app is closed, or enable the optional Web Push alerts described below.
 
 Optional Web Push alerts (below) add delivery while the app is closed. A delayed-message queue is used instead of Vercel Cron because Cron on the Hobby plan runs at most once a day.
+
+## Optional: share a baby with your partner
+
+Off unless the relay has storage; without it, Settings shows that sharing isn't set up and everything stays on the device.
+
+How it works: one random secret lives only in the invite link's `#fragment` (never sent to a server). Room id, auth token and AES-256-GCM keys are derived from it (HKDF). Each row is encrypted on the phone and pushed to `/api/sync/push`; the relay stores only opaque ciphertext keyed by an HMAC of the row id and keeps the latest version per row. The other phone polls `/api/sync/pull` (every 15 s while visible, and on focus or reconnect) and merges newest-`updatedAt`-wins. Reminders and settings stay per device. Rooms expire after 180 days of inactivity; stopping sharing deletes the room. Code: [src/features/sync](src/features/sync) (client) and [src/server/sync-store.ts](src/server/sync-store.ts) (relay).
+
+Setup: add an Upstash Redis database to the Vercel project (the integration sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`; the app also accepts `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`) and redeploy. `/api/sync/config` returns `{"enabled":true}` once configured. Set `SYNC_STORE=memory` only for tests and local development. Note that an app installed to the iPhone Home Screen has its own storage separate from Safari, so partners join from inside the installed app by pasting the invite link.
 
 ## Optional: closed-app alerts (Web Push)
 
@@ -117,4 +127,4 @@ This is a personal log, not a medical device. Percentiles are informational and 
 ## Roadmap
 
 - **v1**: complete (feeding/diaper log, sleep & breast/pump timers, reminders + optional Web Push, WHO growth curves, vaccine checklist, medication log, doctor-visit notes, pediatrician PDF report, encrypted backup & caregiver share-by-file).
-- **v2**: end-to-end encrypted sync between devices (QR pairing), milestones and photo journal, more locales, optional Capacitor wrapper for widgets and native notifications.
+- **v2**: partner sharing is done; next are QR pairing for invites, photo journal, more locales, optional Capacitor wrapper for widgets and native notifications.

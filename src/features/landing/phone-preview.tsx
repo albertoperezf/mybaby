@@ -1,8 +1,8 @@
 "use client";
 
 import clsx from "clsx";
-import { Check, Droplet, Heart, Milk, Moon } from "lucide-react";
-import { useState } from "react";
+import { Check, Droplets, Heart, Milk, Moon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import type { Locale } from "@/db/types";
 import { LANDING_COPY } from "./landing-content";
 
@@ -11,32 +11,90 @@ type PreviewTheme = "light" | "dark" | "night";
 const R = 52;
 const C = 2 * Math.PI * R;
 
+interface MiniRingProps {
+  ratio: number;
+  value: string;
+  sub: string;
+  stroke: string;
+  ink: string;
+  pillClass: string;
+  name: string;
+  pill: string;
+  pulseKey: number;
+}
+
+/** One of the three at-a-glance rings shown in the app's Home hero. */
+function MiniRing({ ratio, value, sub, stroke, ink, pillClass, name, pill, pulseKey }: MiniRingProps) {
+  return (
+    <div className="flex min-w-0 flex-col items-center gap-1 text-center">
+      <div className="relative grid aspect-square w-full max-w-[78px] place-items-center">
+        <svg viewBox="0 0 124 124" aria-hidden className="absolute inset-0 size-full -rotate-90">
+          <circle cx="62" cy="62" r={R} fill="none" stroke="var(--surface)" strokeOpacity={0.75} strokeWidth="11" />
+          <circle
+            cx="62"
+            cy="62"
+            r={R}
+            fill="none"
+            stroke={stroke}
+            strokeWidth="11"
+            strokeLinecap="round"
+            strokeDasharray={C}
+            strokeDashoffset={C * (1 - ratio)}
+            style={{ transition: "stroke-dashoffset 600ms cubic-bezier(0.2, 0.8, 0.2, 1)" }}
+          />
+        </svg>
+        <div className="relative flex flex-col items-center px-1.5">
+          <span key={pulseKey} className={clsx("animate-pop text-sm font-extrabold leading-none tabular-nums", ink)}>
+            {value}
+          </span>
+          <span className="mt-0.5 text-[8px] font-bold uppercase leading-tight text-muted">{sub}</span>
+        </div>
+      </div>
+      <p className="text-[10px] font-bold uppercase tracking-wide text-muted">{name}</p>
+      <span className={clsx("inline-flex rounded-full px-2 py-0.5 text-[10px] font-extrabold", pillClass)}>{pill}</span>
+    </div>
+  );
+}
+
 export function PhonePreview({ locale }: { locale: Locale }) {
   const copy = LANDING_COPY[locale].preview;
   const [theme, setTheme] = useState<PreviewTheme>("light");
   const [fedNow, setFedNow] = useState(false);
-  const [lastAmount, setLastAmount] = useState<string | null>(null);
+  const [changedNow, setChangedNow] = useState(false);
   const [sleeping, setSleeping] = useState(false);
+  const [woke, setWoke] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [pulseKey, setPulseKey] = useState(0);
+  const [diaperPulse, setDiaperPulse] = useState(0);
+  const partnerTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const ratio = fedNow ? 0.06 : 0.62;
-  const elapsed = fedNow ? "<1m" : "1h 45m";
-  const shownAmount = lastAmount ?? copy.presets[1];
+  useEffect(() => () => clearTimeout(partnerTimer.current), []);
+
+  /** Shows the local toast, then the "your partner's phone is up to date" one. */
+  function announce(message: string) {
+    clearTimeout(partnerTimer.current);
+    setToast(message);
+    partnerTimer.current = setTimeout(() => setToast(copy.partnerToast), 1400);
+  }
 
   function triggerFeed(amount: string) {
     setFedNow(true);
-    setLastAmount(amount);
     setPulseKey((k) => k + 1);
-    setToast(copy.loggedToast.replace("{amount}", amount));
+    announce(copy.loggedToast.replace("{amount}", amount));
+  }
+
+  function triggerDiaper() {
+    setChangedNow(true);
+    setDiaperPulse((k) => k + 1);
+    announce(copy.diaperToast);
   }
 
   function toggleSleep() {
-    setSleeping((prev) => {
-      const next = !prev;
-      setToast(next ? copy.sleepToast : copy.wakeToast);
-      return next;
-    });
+    clearTimeout(partnerTimer.current);
+    const next = !sleeping;
+    setSleeping(next);
+    if (!next) setWoke(true);
+    setToast(next ? copy.sleepToast : copy.wakeToast);
   }
 
   return (
@@ -99,52 +157,44 @@ export function PhonePreview({ locale }: { locale: Locale }) {
             </span>
           </div>
 
-          <div className="mt-3 flex items-center gap-3">
-            <div className="relative grid size-24 shrink-0 place-items-center">
-              <svg viewBox="0 0 124 124" aria-hidden className="absolute inset-0 size-full -rotate-90">
-                <circle
-                  cx="62"
-                  cy="62"
-                  r={R}
-                  fill="none"
-                  stroke="var(--surface)"
-                  strokeOpacity={0.75}
-                  strokeWidth="10"
-                />
-                <circle
-                  cx="62"
-                  cy="62"
-                  r={R}
-                  fill="none"
-                  stroke="var(--feed)"
-                  strokeWidth="10"
-                  strokeLinecap="round"
-                  strokeDasharray={C}
-                  strokeDashoffset={C * (1 - ratio)}
-                  style={{ transition: "stroke-dashoffset 600ms cubic-bezier(0.2, 0.8, 0.2, 1)" }}
-                />
-              </svg>
-              <div className="relative flex flex-col items-center px-2 text-center">
-                <span key={pulseKey} className="animate-pop text-base font-extrabold leading-none tabular-nums text-feed-ink">
-                  {elapsed}
-                </span>
-                <span className="mt-1 max-w-16 text-[8px] font-bold uppercase leading-tight text-muted">
-                  {copy.sinceLast}
-                </span>
-              </div>
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-bold uppercase tracking-wide text-muted">{copy.lastFed}</p>
-              <p className="text-base font-extrabold tabular-nums">{shownAmount}</p>
-              <span className="mt-1 inline-flex rounded-full bg-feed-tint px-2.5 py-0.5 text-[11px] font-extrabold text-feed-ink">
-                {fedNow ? copy.justFed : copy.onTrack}
-              </span>
-            </div>
+          <div className="mt-3 grid grid-cols-3 gap-1.5">
+            <MiniRing
+              ratio={fedNow ? 0.06 : 0.62}
+              value={fedNow ? "<1m" : "1h 45m"}
+              sub={copy.sinceLast}
+              stroke="var(--feed)"
+              ink="text-feed-ink"
+              pillClass="bg-feed-tint text-feed-ink"
+              name={copy.feed}
+              pill={fedNow ? copy.justFed : copy.onTrack}
+              pulseKey={pulseKey}
+            />
+            <MiniRing
+              ratio={changedNow ? 0.04 : 0.35}
+              value={changedNow ? "<1m" : "55m"}
+              sub={copy.sinceChange}
+              stroke="var(--diaper)"
+              ink="text-diaper-ink"
+              pillClass="bg-diaper-tint text-diaper-ink"
+              name={copy.diaper}
+              pill={changedNow ? copy.changedNow : copy.onTrack}
+              pulseKey={diaperPulse}
+            />
+            <MiniRing
+              ratio={sleeping ? 1 : woke ? 0.04 : 0.7}
+              value={sleeping ? "24m" : woke ? "<1m" : "1h 10m"}
+              sub={sleeping ? copy.sleeping : copy.awakeSince}
+              stroke={sleeping ? "var(--sleep)" : "var(--feed)"}
+              ink="text-sleep-ink"
+              pillClass="bg-sleep-tint text-sleep-ink"
+              name={copy.nap}
+              pill={sleeping ? copy.sleeping : copy.onTrack}
+              pulseKey={Number(sleeping) * 2 + Number(woke)}
+            />
           </div>
         </div>
 
-        {/* Mini timers row */}
+        {/* Mini action row */}
         <div className="mt-3 grid grid-cols-3 gap-2">
           <button
             type="button"
@@ -159,13 +209,17 @@ export function PhonePreview({ locale }: { locale: Locale }) {
             <Moon aria-hidden className={clsx("size-4", !sleeping && "text-sleep")} />
             <span>{sleeping ? copy.wakeUp : copy.sleep}</span>
           </button>
+          <button
+            type="button"
+            onClick={triggerDiaper}
+            className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border border-diaper/30 bg-diaper-tint px-1 text-xs font-bold text-diaper-ink transition active:scale-[0.96]"
+          >
+            <Droplets aria-hidden className="size-4 text-diaper" />
+            <span>{copy.wet}</span>
+          </button>
           <div className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border border-feed/30 bg-feed-tint px-1 text-xs font-bold text-feed-ink">
             <Heart aria-hidden className="size-4 text-feed" />
             <span>{copy.breast}</span>
-          </div>
-          <div className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border border-remind/30 bg-remind-tint px-1 text-xs font-bold text-remind-ink">
-            <Droplet aria-hidden className="size-4 text-remind" />
-            <span>{copy.pump}</span>
           </div>
         </div>
 

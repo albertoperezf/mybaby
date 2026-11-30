@@ -22,7 +22,7 @@ export const en = {
 
   // onboarding
   "onboarding.welcome": "Welcome",
-  "onboarding.tagline": "A calm, private place for your newborn's days and nights. Everything stays on this device.",
+  "onboarding.tagline": "A calm, private place for your newborn's days and nights. Everything stays on this device unless you choose to share it with your partner.",
   "onboarding.disclaimerTitle": "Before you start",
   "onboarding.disclaimer":
     "This app is a personal log, not medical advice. Growth percentiles are informational only (WHO Child Growth Standards) and do not diagnose anything. Talk to your pediatrician about any concern, and call emergency services in an emergency.",

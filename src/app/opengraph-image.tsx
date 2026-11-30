@@ -46,12 +46,12 @@ export default function OpenGraphImage() {
             {BRAND.tagline}
           </div>
           <div style={{ fontSize: 30, color: "#6e574b", lineHeight: 1.35 }}>
-            Feedings, diapers, sleep &amp; breast/pump timers, WHO growth curves, and vaccine checklist.
+            Feedings, diapers, sleep &amp; breast/pump timers, WHO growth curves, vaccines and private partner sharing.
           </div>
         </div>
 
         <div style={{ display: "flex", gap: 16 }}>
-          {["100% On-Device", "Works Offline", "No Account · No Ads"].map((label) => (
+          {["Private by Default", "Works Offline", "Encrypted Sharing"].map((label) => (
             <div
               key={label}
               style={{

@@ -24,7 +24,7 @@ export const es: Record<keyof typeof en, string> = {
 
   // onboarding
   "onboarding.welcome": "Bienvenido",
-  "onboarding.tagline": "Un lugar tranquilo y privado para los días y las noches de tu bebé. Todo se queda en este dispositivo.",
+  "onboarding.tagline": "Un lugar tranquilo y privado para los días y las noches de tu bebé. Todo se queda en este dispositivo a menos que decidas compartirlo con tu pareja.",
   "onboarding.disclaimerTitle": "Antes de empezar",
   "onboarding.disclaimer":
     "Esta app es un registro personal, no un consejo médico. Los percentiles de crecimiento son solo informativos (Estándares de Crecimiento Infantil de la OMS) y no diagnostican nada. Consulta a tu pediatra ante cualquier duda y llama a emergencias en caso de urgencia.",

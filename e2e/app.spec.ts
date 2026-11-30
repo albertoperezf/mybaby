@@ -274,9 +274,19 @@ test.describe("light/dark toggle", () => {
     await expect(page.getByText("Logged 3 oz")).toBeVisible();
     await page.getByRole("button", { name: "Sleep", exact: true }).click();
     await expect(page.getByRole("button", { name: "Wake up", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Wet", exact: true }).click();
+    await expect(page.getByText("Diaper logged")).toBeVisible();
+    await expect(page.getByText("Synced to your partner's phone")).toBeVisible();
+
+    // Sharing card and FAQ describe the optional encrypted partner sharing.
+    await expect(page.getByRole("heading", { name: "Share with your partner", level: 3 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Feed, diaper & nap at a glance" })).toBeVisible();
+    await page.getByText("Is my data really private?").click();
+    await expect(page.getByText(/encrypted on your phone before they leave it/)).toBeVisible();
 
     await page.getByRole("radio", { name: "es", exact: true }).click();
     await expect(page.getByRole("link", { name: /Abrir MyBabyLog/ }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Comparte con tu pareja", level: 3 })).toBeVisible();
 
     for (const mode of ["light", "dark"] as const) {
       if (mode === "dark") await page.getByRole("button", { name: "Cambiar a modo oscuro" }).click();
@@ -284,6 +294,12 @@ test.describe("light/dark toggle", () => {
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
       expect(results.violations.map((v) => `landing ${mode}: ${v.id} (${v.nodes[0]?.target})`)).toEqual([]);
     }
+
+    // The phone preview has its own themes; check the red-shifted Night one too.
+    await page.getByRole("radio", { name: "Noche", exact: true }).click();
+    await page.waitForTimeout(400);
+    const night = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    expect(night.violations.map((v) => `landing preview night: ${v.id} (${v.nodes[0]?.target})`)).toEqual([]);
   });
 
   test("in-app toggle persists across reloads and matches Settings", async ({ page }) => {
