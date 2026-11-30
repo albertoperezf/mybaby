@@ -21,7 +21,7 @@ const feeding = (id: string, over: Partial<Feeding> = {}): Feeding => ({
 });
 const diaper = (id: string, over: Partial<Diaper> = {}): Diaper => ({ id, babyId: "BABY1", at: 2000, tz: "UTC", type: "wet", createdAt: 1, updatedAt: 1, ...over });
 
-function memoryTransport(store: MemorySyncStore, counters = { pushes: 0 }): Transport & { counters: { pushes: number } } {
+function memoryTransport(store: MemorySyncStore, counters = { pushes: 0 }, pageSize = 2): Transport & { counters: { pushes: number } } {
   const auth = async (keys: { room: string; token: string }) => {
     const verdict = await store.check(keys.room, hashToken(keys.token));
     if (verdict === "missing") throw new SyncHttpError(404);
@@ -38,7 +38,7 @@ function memoryTransport(store: MemorySyncStore, counters = { pushes: 0 }): Tran
     },
     pull: async (keys, since) => {
       await auth(keys);
-      return store.pull(keys.room, since, 2); // tiny pages exercise pagination
+      return store.pull(keys.room, since, pageSize); // tiny pages by default exercise pagination
     },
     deleteRoom: async (keys) => {
       await auth(keys);
@@ -47,13 +47,13 @@ function memoryTransport(store: MemorySyncStore, counters = { pushes: 0 }): Tran
   };
 }
 
-function pair() {
+function pair(pageSize = 2) {
   const store = new MemorySyncStore();
   const id = ++n;
   const dbA = new AppDB(`sync-a-${id}`);
   const dbB = new AppDB(`sync-b-${id}`);
-  const ta = memoryTransport(store);
-  const tb = memoryTransport(store);
+  const ta = memoryTransport(store, { pushes: 0 }, pageSize);
+  const tb = memoryTransport(store, { pushes: 0 }, pageSize);
   const a = createSyncEngine({ db: dbA, transport: ta, deviceId: async () => "A" });
   const b = createSyncEngine({ db: dbB, transport: tb, deviceId: async () => "B" });
   return { store, dbA, dbB, a, b, ta, tb };
@@ -192,6 +192,22 @@ describe("two-device sync", () => {
     await b.syncNow();
     expect(await dbB.feedings.get("EVIL")).toBeUndefined();
     expect(await dbB.reminders.count()).toBe(0);
+  });
+
+  it("syncs a long history (several pages and push batches) and survives overlapping sync calls", async () => {
+    const { dbA, dbB, a, b } = pair(200);
+    await dbA.babies.add(baby());
+    await dbA.feedings.bulkAdd(Array.from({ length: 450 }, (_, i) => feeding(`F${i}`, { at: 1000 + i, amountMl: 60 + (i % 90) })));
+    await dbA.diapers.bulkAdd(Array.from({ length: 120 }, (_, i) => diaper(`D${i}`, { at: 5000 + i })));
+    const secret = await a.startSharing("BABY1");
+    await b.joinShare(secret, "BABY1");
+    expect(await dbB.feedings.count()).toBe(450);
+    expect(await dbB.diapers.count()).toBe(120);
+
+    await dbB.feedings.bulkAdd([feeding("N1", { at: 99_000 }), feeding("N2", { at: 99_001 })]);
+    await Promise.all([b.syncNow(), b.syncNow(), a.syncNow()]);
+    await Promise.all([b.syncNow(), a.syncNow(), a.syncNow()]);
+    expect(await dbA.feedings.count()).toBe(452);
   });
 
   it("stopping removes the relay copy; the other device ends gracefully and keeps its data", async () => {

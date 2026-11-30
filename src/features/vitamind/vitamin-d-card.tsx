@@ -166,7 +166,7 @@ export function VitaminDCard({ medications, now }: { medications: Medication[]; 
             type="button"
             aria-expanded={showWhy}
             onClick={() => setShowWhy((v) => !v)}
-            className="inline-flex min-h-9 items-center gap-1 rounded-xl px-2 text-xs font-bold text-primary hover:bg-surface2"
+            className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-xs font-bold text-primary hover:bg-surface2"
           >
             {t("vitD.whyToggle")}
             {showWhy ? <ChevronUp aria-hidden className="size-3.5" /> : <ChevronDown aria-hidden className="size-3.5" />}
