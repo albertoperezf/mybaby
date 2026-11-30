@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useApp } from "@/components/app-context";
 import { Button, Card, PageTitle, Segmented, SectionTitle, Field, Switch, useToast } from "@/components/ui";
 import { BabyAvatar } from "@/components/baby-avatar";
-import { useBabies } from "@/db/hooks";
+import { useBabies, useMeasurements } from "@/db/hooks";
 import { addBaby, deleteBabyForever, setBabyArchived, updateBaby } from "@/db/repo";
 import { db } from "@/db/schema";
 import { setSetting } from "@/db/settings";
@@ -20,8 +20,27 @@ import { shouldShowVitaminD } from "@/features/vitamind/logic";
 import { useLocale, useT } from "@/i18n";
 import { readStorageStatus, requestPersistence, type StorageStatus } from "@/lib/pwa";
 import { formatDayTime, toDateInput } from "@/lib/time";
+import { formatLength, formatWeight } from "@/lib/units";
 
 const bytes = (n?: number) => (n === undefined ? "-" : n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
+
+/** Latest recorded weight, length and head circumference for a baby (each from its most recent entry). */
+function BabyMeasureSummary({ babyId, unit }: { babyId: string; unit: "imperial" | "metric" }) {
+  const t = useT();
+  const measurements = useMeasurements(babyId);
+  if (!measurements || measurements.length === 0) return null;
+  const latest = <K extends "weightG" | "lengthMm" | "headMm">(key: K) => [...measurements].reverse().find((m) => m[key] !== undefined)?.[key];
+  const weight = latest("weightG");
+  const length = latest("lengthMm");
+  const head = latest("headMm");
+  const parts = [
+    weight !== undefined && `${t("growth.weight")}: ${formatWeight(weight, unit)}`,
+    length !== undefined && `${t("growth.length")}: ${formatLength(length, unit)}`,
+    head !== undefined && `${t("growth.head")}: ${formatLength(head, unit)}`,
+  ].filter(Boolean);
+  if (parts.length === 0) return null;
+  return <p className="mt-0.5 text-xs text-muted">{parts.join(" · ")}</p>;
+}
 
 /** Collapsible accordion card on mobile (< lg); always expanded regular card on desktop. */
 function MobileAccordionCard({
@@ -101,7 +120,8 @@ export default function SettingsPage() {
         : settings.theme === "dark"
           ? t("settings.themeDark")
           : t("settings.themeNight");
-  const prefSummary = `${settings.locale === "es" ? "Español" : "English"} · ${themeLabel} · ${settings.volumeUnit}`;
+  const measureLabel = settings.measureUnit === "imperial" ? "lb/in" : "kg/cm";
+  const prefSummary = `${settings.locale === "es" ? "Español" : "English"} · ${themeLabel} · ${settings.volumeUnit} · ${measureLabel}`;
   const backupSummary = settings.lastBackupAt
     ? t("settings.lastBackup", { at: formatDayTime(settings.lastBackupAt, locale) })
     : t("settings.neverBackedUp");
@@ -194,15 +214,18 @@ export default function SettingsPage() {
               {allBabies?.map((b) => (
                 <li key={b.id} className="flex items-center gap-2 rounded-2xl bg-surface2 p-2 pl-4">
                   <BabyAvatar baby={b} size="sm" />
-                  <span className="min-w-0 flex-1 truncate font-medium">
-                    {b.name}
-                    {b.bloodType && (
-                      <span className="ml-2 inline-flex rounded-full bg-surface px-2 py-0.5 text-xs font-extrabold text-primary">
-                        {b.bloodType}
-                      </span>
-                    )}
-                    {b.archivedAt && <span className="ml-2 text-xs text-muted">{t("settings.archived")}</span>}
-                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">
+                      {b.name}
+                      {b.bloodType && (
+                        <span className="ml-2 inline-flex rounded-full bg-surface px-2 py-0.5 text-xs font-extrabold text-primary">
+                          {b.bloodType}
+                        </span>
+                      )}
+                      {b.archivedAt && <span className="ml-2 text-xs text-muted">{t("settings.archived")}</span>}
+                    </p>
+                    <BabyMeasureSummary babyId={b.id} unit={settings.measureUnit} />
+                  </div>
                   <button type="button" aria-label={t("common.edit")} className="grid size-12 place-items-center rounded-full" onClick={() => setBabySheet({ open: true, editing: b })}>
                     <Pencil aria-hidden className="size-5" />
                   </button>

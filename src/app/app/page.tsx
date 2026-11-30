@@ -1,6 +1,5 @@
 "use client";
 
-import { DailyTotalsChart } from "@/features/feeding/daily-chart";
 import { Hero } from "@/features/feeding/hero";
 import { QuickActions } from "@/features/feeding/quick-actions";
 import { StatTiles } from "@/features/feeding/stat-tiles";
@@ -35,7 +34,6 @@ export default function HomePage() {
               medications={medications}
               dayStart={summary[summary.length - 1].start}
             />
-            <DailyTotalsChart days={summary.slice(-7)} />
           </>
         ) : (
           <div className="h-40" aria-label={t("common.loading")} />
