@@ -6,6 +6,7 @@ import { deviceTz } from "@/lib/time";
 
 export const BABY_COLORS = ["#e07a5f", "#f2a65a", "#81b29a", "#8e7dbe", "#e56b9a", "#4fa3b8"];
 export const BABY_AVATARS = ["🐣", "🧸", "🌙", "⭐", "🐻", "🦊", "🐰", "🌼"];
+export const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
 
 export async function stamp() {
   const now = Date.now();
@@ -14,7 +15,7 @@ export async function stamp() {
 
 // ---- babies ----------------------------------------------------------------
 
-export type BabyInput = Pick<Baby, "name" | "birthDate" | "sex" | "gestationalWeeks" | "birthWeightG" | "avatar"> & {
+export type BabyInput = Pick<Baby, "name" | "birthDate" | "sex" | "bloodType" | "gestationalWeeks" | "birthWeightG" | "avatar"> & {
   color?: string;
 };
 
@@ -46,9 +47,9 @@ export async function setBabyArchived(id: ID, archived: boolean): Promise<void> 
 export async function deleteBabyForever(id: ID): Promise<void> {
   await db.transaction(
     "rw",
-    [db.babies, db.feedings, db.diapers, db.measurements, db.sleeps, db.medications, db.vaccines, db.visits, db.reminders, db.settings],
+    [db.babies, db.feedings, db.diapers, db.measurements, db.sleeps, db.medications, db.vaccines, db.visits, db.milestones, db.reminders, db.settings],
     async () => {
-      for (const table of [db.feedings, db.diapers, db.measurements, db.sleeps, db.medications, db.vaccines, db.visits]) {
+      for (const table of [db.feedings, db.diapers, db.measurements, db.sleeps, db.medications, db.vaccines, db.visits, db.milestones]) {
         await table.where("babyId").equals(id).delete();
       }
       await db.reminders.where("babyId").equals(id).delete();

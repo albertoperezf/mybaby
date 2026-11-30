@@ -6,6 +6,7 @@ import type {
   Feeding,
   Measurement,
   Medication,
+  Milestone,
   Reminder,
   SettingRow,
   Sleep,
@@ -21,6 +22,7 @@ export class AppDB extends Dexie {
   medications!: Table<Medication, string>;
   vaccines!: Table<Vaccine, string>;
   visits!: Table<DoctorVisit, string>;
+  milestones!: Table<Milestone, string>;
   reminders!: Table<Reminder, string>;
   settings!: Table<SettingRow, string>;
 
@@ -41,6 +43,9 @@ export class AppDB extends Dexie {
     this.version(2).stores({
       visits: "id, babyId, [babyId+visitedOn], updatedAt",
     });
+    this.version(3).stores({
+      milestones: "id, babyId, [babyId+code], updatedAt",
+    });
   }
 }
 
@@ -48,4 +53,4 @@ export class AppDB extends Dexie {
 export const db = new AppDB();
 
 /** Bump when the exported JSON shape changes. */
-export const EXPORT_SCHEMA_VERSION = 2;
+export const EXPORT_SCHEMA_VERSION = 3;

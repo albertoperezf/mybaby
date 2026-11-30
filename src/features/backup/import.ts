@@ -8,6 +8,7 @@ import {
   feedingSchema,
   measurementSchema,
   medicationSchema,
+  milestoneSchema,
   sleepSchema,
   vaccineSchema,
   visitSchema,
@@ -124,6 +125,7 @@ export function detectCsvKind(header: string[]): CsvKind | null {
   const h = new Set(header);
   if (h.has("started_iso")) return "sleeps";
   if (h.has("visited_on") && h.has("reason")) return "visits";
+  if (h.has("code") && h.has("achieved_on")) return "milestones";
   if (h.has("code") && (h.has("given_on") || h.has("due_on"))) return "vaccines";
   if (h.has("time_iso") && h.has("dose") && h.has("unit")) return "medications";
   if (h.has("time_iso") && h.has("type")) return "diapers";
@@ -231,6 +233,13 @@ export async function importCsvText(text: string, fallbackBabyId: ID): Promise<I
         questions,
         summary: r.summary ? unguardText(r.summary) : undefined,
         followUpOn: r.follow_up_on || undefined,
+      });
+    } else if (kind === "milestones") {
+      result = milestoneSchema.safeParse({
+        ...common,
+        code: r.code,
+        achievedOn: r.achieved_on || undefined,
+        note: r.note ? unguardText(r.note) : undefined,
       });
     } else if (kind === "diapers") {
       result = diaperSchema.safeParse({

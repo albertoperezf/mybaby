@@ -3,11 +3,12 @@ import { getSetting, setSetting } from "@/db/settings";
 import type { Baby, ID } from "@/db/types";
 import { mlToOz } from "@/lib/units";
 import { trackFeature } from "@/lib/telemetry";
+import { milestoneText } from "@/features/milestones/data";
 import { vaccineName } from "@/features/vaccines/labels";
 import { toCsv } from "./csv";
 import type { BackupFile } from "@/db/zod";
 
-export type CsvKind = "feedings" | "diapers" | "measurements" | "vaccines" | "sleeps" | "medications" | "visits";
+export type CsvKind = "feedings" | "diapers" | "measurements" | "vaccines" | "sleeps" | "medications" | "visits" | "milestones";
 
 export interface BackupOptions {
   /** Limit export to a single baby (used for caregiver share-by-file). */
@@ -22,7 +23,7 @@ export async function buildBackup(opts: BackupOptions = {}): Promise<BackupFile>
   const { babyId, includeSettings = true, since } = opts;
   const sinceIso = since !== undefined ? new Date(since).toISOString().slice(0, 10) : undefined;
 
-  const [allBabies, allFeedings, allDiapers, allMeasurements, allSleeps, allMeds, allVaccines, allVisits, allReminders] =
+  const [allBabies, allFeedings, allDiapers, allMeasurements, allSleeps, allMeds, allVaccines, allVisits, allMilestones, allReminders] =
     await Promise.all([
       db.babies.toArray(),
       db.feedings.toArray(),
@@ -32,6 +33,7 @@ export async function buildBackup(opts: BackupOptions = {}): Promise<BackupFile>
       db.medications.toArray(),
       db.vaccines.toArray(),
       db.visits.toArray(),
+      db.milestones.toArray(),
       db.reminders.toArray(),
     ]);
 
@@ -47,11 +49,12 @@ export async function buildBackup(opts: BackupOptions = {}): Promise<BackupFile>
   const medications = byBaby(allMeds).filter((m) => since === undefined || m.at >= since);
   const vaccines = byBaby(allVaccines);
   const visits = byBaby(allVisits).filter((v) => sinceIso === undefined || v.visitedOn >= sinceIso);
+  const milestones = byBaby(allMilestones);
   const reminders = byBaby(allReminders);
 
   const settings = includeSettings
     ? await (async () => {
-        const [locale, theme, volumeUnit, measureUnit, defaultIntervalMin, quietHours, dayStartHour] = await Promise.all([
+        const [locale, theme, volumeUnit, measureUnit, defaultIntervalMin, quietHours, dayStartHour, showBreastPump] = await Promise.all([
           getSetting("locale"),
           getSetting("theme"),
           getSetting("volumeUnit"),
@@ -59,8 +62,9 @@ export async function buildBackup(opts: BackupOptions = {}): Promise<BackupFile>
           getSetting("defaultIntervalMin"),
           getSetting("quietHours"),
           getSetting("dayStartHour"),
+          getSetting("showBreastPump"),
         ]);
-        return { locale, theme, volumeUnit, measureUnit, defaultIntervalMin, quietHours, dayStartHour };
+        return { locale, theme, volumeUnit, measureUnit, defaultIntervalMin, quietHours, dayStartHour, showBreastPump };
       })()
     : undefined;
 
@@ -78,6 +82,7 @@ export async function buildBackup(opts: BackupOptions = {}): Promise<BackupFile>
       medications,
       vaccines,
       visits,
+      milestones,
       // Push bookkeeping belongs to this device only.
       reminders: reminders.map((r) => {
         const copy = { ...r };
@@ -234,6 +239,26 @@ export async function buildCsv(kind: CsvKind): Promise<string> {
       rows,
       ["baby_name", "reason", "provider", "questions", "summary"],
     );
+  }
+
+  if (kind === "milestones") {
+    const rows = (await db.milestones.toArray())
+      .filter((m) => !m.deletedAt && m.achievedOn)
+      .sort((a, b) => (a.achievedOn ?? "").localeCompare(b.achievedOn ?? "") || a.code.localeCompare(b.code))
+      .map((m) => ({
+        id: m.id,
+        baby_id: m.babyId,
+        baby_name: name(m.babyId),
+        code: m.code,
+        milestone: milestoneText(m.code, "en"),
+        achieved_on: m.achievedOn ?? "",
+        note: m.note ?? "",
+      }));
+    return toCsv(["id", "baby_id", "baby_name", "code", "milestone", "achieved_on", "note"], rows, [
+      "baby_name",
+      "milestone",
+      "note",
+    ]);
   }
 
   const rows = (await db.measurements.toArray())

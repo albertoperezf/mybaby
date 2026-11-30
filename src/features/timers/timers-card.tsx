@@ -56,7 +56,10 @@ export function TimersCard() {
   const sleepSec = activeSleep ? Math.max(0, Math.floor((now - activeSleep.startedAt) / 1000)) : 0;
   const breastTimes = breast ? breastElapsed(breast, now) : null;
   const pumpSec = pump ? pumpElapsed(pump, now) : 0;
-  const idleCount = (!activeSleep ? 1 : 0) + (!breast ? 1 : 0) + (!pump ? 1 : 0);
+  const showBreastPump = settings.showBreastPump;
+  const showBreastBtn = showBreastPump && !breast;
+  const showPumpBtn = showBreastPump && !pump;
+  const idleCount = (!activeSleep ? 1 : 0) + (showBreastBtn ? 1 : 0) + (showPumpBtn ? 1 : 0);
 
   async function handleStartSleep() {
     await startSleep(baby.id, Date.now());
@@ -318,7 +321,7 @@ export function TimersCard() {
               <span className="truncate">{t("timer.sleep")}</span>
             </Button>
           )}
-          {!breast && (
+          {showBreastBtn && (
             <Button
               variant="feed"
               size="lg"
@@ -333,7 +336,7 @@ export function TimersCard() {
               <span className="truncate">{t("timer.breast")}</span>
             </Button>
           )}
-          {!pump && (
+          {showPumpBtn && (
             <Button
               variant="secondary"
               size="lg"

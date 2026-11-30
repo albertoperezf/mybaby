@@ -488,6 +488,45 @@ test.describe("doctor visits", () => {
   });
 });
 
+test.describe("milestones, blood group, and bottle-only preference", () => {
+  test.use({ colorScheme: "light" });
+
+  test("blood group in onboarding appears in Settings and Report, and breast/pump toggle hides nursing controls", async ({ page }) => {
+    await page.goto("/app");
+    await page.getByLabel("Name").fill("Ada");
+    await page.getByLabel("Blood group (optional)").selectOption("O+");
+    await page.getByRole("checkbox", { name: "I understand" }).check();
+    await page.getByRole("button", { name: "Get started" }).click();
+    await expect(page.getByRole("heading", { name: "Ada", level: 1 })).toBeVisible();
+
+    // Disable breast & pump options in Settings
+    await page.getByRole("link", { name: "Settings" }).first().click();
+    await expect(page.getByText("O+", { exact: true })).toBeVisible();
+    await page.getByRole("switch", { name: "Show breastfeeding & pump options" }).click();
+
+    await page.getByRole("link", { name: "Home" }).first().click();
+    await expect(page.getByRole("button", { name: "Sleep", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Breast", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Pump", exact: true })).toHaveCount(0);
+
+    // Quick log Feeding tab omits Breast/Pump switcher
+    await page.getByRole("button", { name: "Quick log" }).click();
+    await expect(page.getByRole("radio", { name: "Breast", exact: true })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+
+    // Milestones checklist: check one off and see it in Pediatrician report along with blood group
+    await page.getByRole("link", { name: "Health" }).first().click();
+    await page.getByRole("link", { name: "Milestones" }).first().click();
+    await expect(page.getByRole("heading", { name: "Milestones", level: 1 })).toBeVisible();
+    await page.getByRole("checkbox", { name: "Looks at your face" }).click();
+    await expect(page.getByText("1 of 11 milestones checked")).toBeVisible();
+
+    await page.goto("/app/report");
+    await expect(page.getByText("O+", { exact: true })).toBeVisible();
+    await expect(page.getByText("Looks at your face")).toBeVisible();
+  });
+});
+
 test.describe("i18n and themes", () => {
   test("switches to Spanish", async ({ page }) => {
     await onboard(page);
@@ -521,14 +560,15 @@ test.describe("i18n and themes", () => {
         expect(vaccineResults.violations.map((v) => `vaccines ${step}: ${v.id} (${v.nodes[0]?.target})`)).toEqual([]);
       }
 
-      // Medications, Doctor visits, and Pediatrician report pages
-      for (const tab of ["Meds", "Visits"]) {
+      // Medications, Doctor visits, Milestones, and Pediatrician report pages
+      for (const tab of ["Meds", "Visits", "Milestones"]) {
         await page.getByRole("link", { name: tab, exact: true }).first().click();
         await page.waitForTimeout(300);
         const tabResults = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
         expect(tabResults.violations.map((v) => `${tab}: ${v.id} (${v.nodes[0]?.target})`)).toEqual([]);
       }
 
+      await page.getByRole("link", { name: "Visits", exact: true }).first().click();
       await page.getByRole("link", { name: "Pediatrician PDF" }).click();
       await page.waitForTimeout(300);
       const reportResults = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();

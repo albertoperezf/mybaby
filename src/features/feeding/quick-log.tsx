@@ -253,16 +253,18 @@ function QuickLogForm({
 
       {tab === "feed" ? (
         <>
-          <Segmented
-            label={t("quick.feedKind")}
-            value={feedKind}
-            onChange={setFeedKind}
-            options={[
-              { value: "bottle", label: t("timer.bottle") },
-              { value: "breast", label: t("timer.breast") },
-              { value: "pump", label: t("timer.pump") },
-            ]}
-          />
+          {(settings.showBreastPump || feedKind !== "bottle") && (
+            <Segmented
+              label={t("quick.feedKind")}
+              value={feedKind}
+              onChange={setFeedKind}
+              options={[
+                { value: "bottle", label: t("timer.bottle") },
+                { value: "breast", label: t("timer.breast") },
+                { value: "pump", label: t("timer.pump") },
+              ]}
+            />
+          )}
 
           {feedKind === "bottle" ? (
             <>

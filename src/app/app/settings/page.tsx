@@ -54,7 +54,7 @@ export default function SettingsPage() {
     }
   }
 
-  async function exportCsv(kind: "feedings" | "diapers" | "measurements" | "vaccines" | "sleeps" | "medications" | "visits") {
+  async function exportCsv(kind: "feedings" | "diapers" | "measurements" | "vaccines" | "sleeps" | "medications" | "visits" | "milestones") {
     const [{ buildCsv, backupFilename }, { saveFile }] = await Promise.all([
       import("@/features/backup/export"),
       import("@/features/backup/save-file"),
@@ -128,6 +128,11 @@ export default function SettingsPage() {
                   <BabyAvatar baby={b} size="sm" />
                   <span className="min-w-0 flex-1 truncate font-medium">
                     {b.name}
+                    {b.bloodType && (
+                      <span className="ml-2 inline-flex rounded-full bg-surface px-2 py-0.5 text-xs font-extrabold text-primary">
+                        {b.bloodType}
+                      </span>
+                    )}
                     {b.archivedAt && <span className="ml-2 text-xs text-muted">{t("settings.archived")}</span>}
                   </span>
                   <button type="button" aria-label={t("common.edit")} className="grid size-12 place-items-center rounded-full" onClick={() => setBabySheet({ open: true, editing: b })}>
@@ -247,6 +252,17 @@ export default function SettingsPage() {
                 label={t("vitD.settingsLabel", { name: baby.name })}
               />
             </div>
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface2 p-3">
+              <div>
+                <p className="text-sm font-semibold">{t("settings.showBreastPump")}</p>
+                <p className="text-xs text-muted">{t("settings.showBreastPumpHint")}</p>
+              </div>
+              <Switch
+                checked={settings.showBreastPump}
+                onChange={(v) => void setSetting("showBreastPump", v)}
+                label={t("settings.showBreastPump")}
+              />
+            </div>
           </Card>
         </div>
 
@@ -278,6 +294,7 @@ export default function SettingsPage() {
               <Button onClick={() => exportCsv("vaccines")}>{t("backup.csvVaccines")}</Button>
               <Button onClick={() => exportCsv("medications")}>{t("backup.csvMeds")}</Button>
               <Button onClick={() => exportCsv("visits")}>{t("backup.csvVisits")}</Button>
+              <Button onClick={() => exportCsv("milestones")}>{t("backup.csvMilestones")}</Button>
             </div>
 
             <hr className="border-line" />

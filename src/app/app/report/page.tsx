@@ -10,11 +10,13 @@ import {
   useFeedings,
   useMeasurements,
   useMedications,
+  useMilestones,
   useSleeps,
   useVaccines,
   useVisits,
 } from "@/db/hooks";
 import { formatDose, translateMedUnit } from "@/features/medications/logic";
+import { MILESTONE_BY_CODE } from "@/features/milestones/data";
 import { buildDailyReport } from "@/features/report/summary";
 import { formatDurationShort } from "@/features/timers/timer-store";
 import { doseLabel } from "@/features/vaccines/labels";
@@ -37,9 +39,9 @@ import {
 import { formatLength, formatVolume, formatWeight } from "@/lib/units";
 import { ageInDays, isPreterm, loadWho, ordinal, percentileOf, type WhoData } from "@/lib/who";
 
-type SectionKey = "daily" | "growth" | "vaccines" | "meds" | "visits";
+type SectionKey = "daily" | "growth" | "vaccines" | "meds" | "visits" | "milestones";
 
-const SECTION_KEYS: SectionKey[] = ["daily", "growth", "vaccines", "meds", "visits"];
+const SECTION_KEYS: SectionKey[] = ["daily", "growth", "vaccines", "meds", "visits", "milestones"];
 
 export default function ReportPage() {
   const { baby, settings } = useApp();
@@ -55,6 +57,7 @@ export default function ReportPage() {
     vaccines: true,
     meds: true,
     visits: true,
+    milestones: true,
   });
   const [who, setWho] = useState<WhoData | null>(null);
 
@@ -76,6 +79,15 @@ export default function ReportPage() {
   const vaccines = useVaccines(baby.id);
   const medications = useMedications(baby.id, since);
   const visits = useVisits(baby.id);
+  const milestones = useMilestones(baby.id);
+
+  const achievedMilestones = useMemo(
+    () =>
+      (milestones ?? [])
+        .filter((m) => Boolean(m.achievedOn))
+        .sort((a, b) => (b.achievedOn ?? "").localeCompare(a.achievedOn ?? "")),
+    [milestones],
+  );
 
   const daily = useMemo(
     () =>
@@ -222,6 +234,12 @@ export default function ReportPage() {
               <div>
                 <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{t("report.birthWeight")}</dt>
                 <dd className="font-bold">{formatWeight(baby.birthWeightG, settings.measureUnit)}</dd>
+              </div>
+            )}
+            {baby.bloodType && (
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{t("report.bloodType")}</dt>
+                <dd className="font-bold">{baby.bloodType}</dd>
               </div>
             )}
           </dl>
@@ -501,6 +519,34 @@ export default function ReportPage() {
                   </div>
                 ))}
               </div>
+            )}
+          </section>
+        )}
+
+        {/* 6. Developmental milestones */}
+        {sections.milestones && (
+          <section className="print-avoid-break flex flex-col gap-3 border-t border-line pt-4">
+            <h3 className="text-lg font-extrabold">{t("report.sec.milestones")}</h3>
+            {achievedMilestones.length === 0 ? (
+              <p className="text-sm text-muted">{t("report.noMilestones")}</p>
+            ) : (
+              <ul className="flex flex-col gap-1.5 text-sm">
+                {achievedMilestones.slice(0, 20).map((m) => {
+                  const tmpl = MILESTONE_BY_CODE.get(m.code);
+                  return (
+                    <li key={m.id} className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line/60 pb-1.5 last:border-b-0">
+                      <span className="font-semibold">
+                        {tmpl ? tmpl[locale] : m.code}
+                        {m.note ? <span className="ml-2 font-normal text-muted">· {m.note}</span> : null}
+                      </span>
+                      <span className="text-xs text-muted">
+                        {tmpl ? `${t("milestone.stage", { n: tmpl.months })} · ` : ""}
+                        {m.achievedOn ? formatDate(m.achievedOn, locale) : ""}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </section>
         )}

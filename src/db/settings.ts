@@ -38,6 +38,7 @@ export function defaultSettings(): SettingsValues {
     pushEnabled: false,
     nightAuto: false,
     vaccineReminders: false,
+    showBreastPump: true,
   };
 }
 

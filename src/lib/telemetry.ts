@@ -11,6 +11,7 @@ export type FeatureEvent =
   | "medication_logged"
   | "vitamin_d_logged"
   | "visit_logged"
+  | "milestone_logged"
   | "report_printed"
   | "backup_export"
   | "backup_import"

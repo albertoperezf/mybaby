@@ -20,6 +20,7 @@ export const babySchema = z.object({
   name: z.string().min(1).max(80),
   birthDate: isoDate,
   sex: z.enum(["female", "male"]).optional(),
+  bloodType: z.enum(["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]).optional(),
   gestationalWeeks: z.number().min(20).max(45).optional(),
   birthWeightG: z.number().positive().max(10000).optional(),
   color: z.string().max(20),
@@ -111,6 +112,13 @@ export const visitSchema = z.object({
   reminderId: id.optional(),
 });
 
+export const milestoneSchema = z.object({
+  ...owned,
+  code: z.string().min(1).max(60),
+  achievedOn: isoDate.optional(),
+  note,
+});
+
 const hm = z.string().regex(/^\d{2}:\d{2}$/);
 export const scheduleSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("once"), at: ts }),
@@ -143,6 +151,7 @@ export const exportedSettingsSchema = z
     defaultIntervalMin: z.number().int().positive(),
     quietHours: z.object({ enabled: z.boolean(), start: hm, end: hm }),
     dayStartHour: z.number().int().min(0).max(23),
+    showBreastPump: z.boolean(),
   })
   .partial();
 
@@ -155,6 +164,7 @@ export const dataSchema = z.object({
   medications: z.array(medicationSchema).default([]),
   vaccines: z.array(vaccineSchema).default([]),
   visits: z.array(visitSchema).default([]),
+  milestones: z.array(milestoneSchema).default([]),
   reminders: z.array(reminderSchema).default([]),
 });
 

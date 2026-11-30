@@ -10,6 +10,7 @@ const APP_ROUTES = [
   "/app/vaccines",
   "/app/medications",
   "/app/visits",
+  "/app/milestones",
   "/app/report",
   "/app/reminders",
   "/app/settings",

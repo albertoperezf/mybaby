@@ -11,12 +11,14 @@ export interface Base {
 }
 
 export type Sex = "female" | "male";
+export type BloodType = "A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-";
 
 export interface Baby {
   id: ID;
   name: string;
   birthDate: string; // YYYY-MM-DD
   sex?: Sex; // only used to choose WHO curves
+  bloodType?: BloodType;
   gestationalWeeks?: number; // < 37 enables corrected age
   birthWeightG?: number;
   color: string;
@@ -95,6 +97,13 @@ export interface DoctorVisit extends Base {
   summary?: string;
   followUpOn?: string; // YYYY-MM-DD
   reminderId?: ID;
+}
+
+export interface Milestone extends Base {
+  /** Stable CDC milestone key, e.g. "m4-soc-1". */
+  code: string;
+  achievedOn?: string; // YYYY-MM-DD
+  note?: string;
 }
 
 export interface Vaccine extends Base {
@@ -177,6 +186,7 @@ export interface SettingsValues {
   pushEnabled: boolean;
   nightAuto: boolean;
   vaccineReminders: boolean;
+  showBreastPump: boolean;
 }
 
 export type SettingKey = keyof SettingsValues;
@@ -195,6 +205,7 @@ export const DATA_TABLES = [
   "medications",
   "vaccines",
   "visits",
+  "milestones",
   "reminders",
 ] as const;
 export type DataTableName = (typeof DATA_TABLES)[number];

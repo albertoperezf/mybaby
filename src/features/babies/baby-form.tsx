@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Button, Field, Segmented, Sheet, inputClass } from "@/components/ui";
-import { BABY_AVATARS, BABY_COLORS, type BabyInput } from "@/db/repo";
-import type { Baby } from "@/db/types";
+import { BABY_AVATARS, BABY_COLORS, BLOOD_TYPES, type BabyInput } from "@/db/repo";
+import type { Baby, BloodType } from "@/db/types";
 import { useT } from "@/i18n";
 import { toDateInput } from "@/lib/time";
 
@@ -22,6 +22,7 @@ export function BabyForm({ initial, submitLabel, onSubmit, disabled }: FormProps
   const [name, setName] = useState(initial?.name ?? "");
   const [birthDate, setBirthDate] = useState(initial?.birthDate ?? today);
   const [sex, setSex] = useState<SexChoice>(initial?.sex ?? "none");
+  const [bloodType, setBloodType] = useState<BloodType | "">(initial?.bloodType ?? "");
   const [weeks, setWeeks] = useState(initial?.gestationalWeeks ? String(initial.gestationalWeeks) : "");
   const [avatar, setAvatar] = useState(initial?.avatar ?? BABY_AVATARS[0]);
   const [color, setColor] = useState(initial?.color ?? BABY_COLORS[0]);
@@ -37,6 +38,7 @@ export function BabyForm({ initial, submitLabel, onSubmit, disabled }: FormProps
       name: name.trim(),
       birthDate,
       sex: sex === "none" ? undefined : sex,
+      bloodType: bloodType || undefined,
       gestationalWeeks: gw !== undefined && gw < 40 ? gw : undefined,
       birthWeightG: initial?.birthWeightG,
       avatar,
@@ -97,6 +99,23 @@ export function BabyForm({ initial, submitLabel, onSubmit, disabled }: FormProps
         />
         <p className="mt-1.5 text-xs text-muted">{t("baby.sexHint")}</p>
       </div>
+      <Field label={t("baby.bloodType")}>
+        {(id) => (
+          <select
+            id={id}
+            className={inputClass}
+            value={bloodType}
+            onChange={(e) => setBloodType(e.target.value as BloodType | "")}
+          >
+            <option value="">{t("baby.bloodUnknown")}</option>
+            {BLOOD_TYPES.map((bt) => (
+              <option key={bt} value={bt}>
+                {bt}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
       <Field label={t("baby.gestation")} hint={t("baby.gestationHint")}>
         {(id) => <input id={id} inputMode="numeric" className={inputClass} value={weeks} placeholder="40" onChange={(e) => setWeeks(e.target.value)} />}
       </Field>

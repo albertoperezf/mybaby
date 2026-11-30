@@ -4,7 +4,7 @@ import Dexie from "dexie";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo } from "react";
 import { db } from "./schema";
-import type { Baby, Diaper, DoctorVisit, Feeding, ID, Measurement, Medication, Reminder, Sleep, Vaccine } from "./types";
+import type { Baby, Diaper, DoctorVisit, Feeding, ID, Measurement, Medication, Milestone, Reminder, Sleep, Vaccine } from "./types";
 
 const FOREVER = Number.MAX_SAFE_INTEGER;
 
@@ -134,6 +134,13 @@ export function useVisits(babyId: ID | null | undefined): DoctorVisit[] | undefi
   );
 }
 
+export function useMilestones(babyId: ID | null | undefined): Milestone[] | undefined {
+  return useLiveQuery(
+    async () => (babyId ? await db.milestones.where("babyId").equals(babyId).filter((m) => !m.deletedAt).toArray() : []),
+    [babyId],
+  );
+}
+
 export function useMedications(babyId: ID | null | undefined, since = 0): Medication[] | undefined {
   return useLiveQuery(
     async () =>
@@ -193,7 +200,8 @@ export function useEntryCount(): number | undefined {
       (await db.measurements.count()) +
       (await db.sleeps.count()) +
       (await db.medications.count()) +
-      (await db.visits.count()),
+      (await db.visits.count()) +
+      (await db.milestones.count()),
     [],
   );
 }
