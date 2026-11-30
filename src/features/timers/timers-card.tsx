@@ -5,7 +5,8 @@ import { Check, Droplet, Heart, Moon, Pause, Play, Square, X } from "lucide-reac
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-context";
 import { Button, Card, SectionTitle, Segmented, inputClass, useToast } from "@/components/ui";
-import { useActiveSleep } from "@/db/hooks";
+import { useActiveSleep, useLastBreastSide } from "@/db/hooks";
+import { suggestedBreastSide } from "@/features/feeding/sides";
 import { softDelete, startSleep, stopSleep, updateSleep } from "@/db/repo";
 import { useLogging } from "@/features/feeding/use-logging";
 import { useLocale, useT } from "@/i18n";
@@ -38,6 +39,7 @@ export function TimersCard() {
 
   const activeSleep = useActiveSleep(baby.id);
   const { breast, pump } = useActiveTimers(baby.id);
+  const nextSide = suggestedBreastSide(useLastBreastSide(baby.id));
 
   const [pumpAmounts, setPumpAmounts] = useState<Record<string, string>>({});
   const [pumpUnit, setPumpUnit] = useState<"oz" | "ml">(settings.volumeUnit);
@@ -328,7 +330,7 @@ export function TimersCard() {
               className="gap-1.5 rounded-[1.75rem] !px-2 !text-sm sm:gap-2 sm:!px-4 sm:!text-base"
               onClick={() => {
                 const ts = Date.now();
-                setBreastTimer(baby.id, toggleBreastSide(null, baby.id, "left", ts));
+                setBreastTimer(baby.id, toggleBreastSide(null, baby.id, nextSide ?? "left", ts));
                 setNow(ts);
               }}
             >
@@ -353,6 +355,14 @@ export function TimersCard() {
             </Button>
           )}
         </div>
+      )}
+      {showBreastBtn && nextSide && (
+        <p className="-mt-1 text-center text-xs text-muted">
+          {t("timer.sideHint", {
+            next: t(nextSide === "left" ? "timer.left" : "timer.right"),
+            last: t(nextSide === "left" ? "timer.right" : "timer.left"),
+          })}
+        </p>
       )}
     </section>
   );

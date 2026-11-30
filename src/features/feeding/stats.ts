@@ -1,4 +1,5 @@
 import type { Diaper, Feeding, Sleep } from "@/db/types";
+import { isMilkFeeding } from "@/db/types";
 import { MIN, addLogicalDays, dayKey, startOfLogicalDay } from "@/lib/time";
 
 export interface DaySummary {
@@ -23,7 +24,7 @@ export function summarizeDays(
   }
   const byKey = new Map(out.map((d) => [d.key, d]));
   for (const f of feedings) {
-    if (f.kind === "pump") continue;
+    if (!isMilkFeeding(f)) continue;
     const d = byKey.get(dayKey(f.at, f.tz, opts.dayStartHour));
     if (!d) continue;
     d.feedings += 1;
@@ -39,7 +40,7 @@ export function summarizeDays(
 /** Mean gap between consecutive feedings, ignoring gaps longer than `maxGapMin` (e.g. a missed log). */
 export function averageIntervalMin(feedings: Feeding[], maxGapMin = 12 * 60): number | null {
   const times = feedings
-    .filter((f) => f.kind !== "pump")
+    .filter(isMilkFeeding)
     .map((f) => f.at)
     .sort((a, b) => a - b);
   const gaps: number[] = [];
@@ -48,6 +49,21 @@ export function averageIntervalMin(feedings: Feeding[], maxGapMin = 12 * 60): nu
     if (gap > 0 && gap <= maxGapMin) gaps.push(gap);
   }
   return gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : null;
+}
+
+/** Seconds slept inside each logical day of `days` (a sleep crossing midnight counts toward both days). */
+export function sleepSecondsByDay(sleeps: Sleep[], days: DaySummary[], opts: { tz: string; now: number }): number[] {
+  return days.map((day, i) => {
+    const end = days[i + 1]?.start ?? addLogicalDays(day.start, opts.tz, 1);
+    let ms = 0;
+    for (const s of sleeps) {
+      const sleepEnd = s.endedAt ?? opts.now;
+      const from = Math.max(s.startedAt, day.start);
+      const to = Math.min(sleepEnd, end, opts.now);
+      if (to > from) ms += to - from;
+    }
+    return Math.round(ms / 1000);
+  });
 }
 
 /** Average daily volume across days that have data. */

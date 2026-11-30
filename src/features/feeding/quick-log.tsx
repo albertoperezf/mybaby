@@ -6,15 +6,17 @@ import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { BottleIcon, DiaperIcon, bottleFillLevel } from "@/components/activity-icons";
 import { useApp } from "@/components/app-context";
-import { Button, Field, Segmented, Sheet, inputClass } from "@/components/ui";
+import { Button, Field, Segmented, Sheet, Switch, inputClass } from "@/components/ui";
 import { db } from "@/db/schema";
-import { useRecentAmounts } from "@/db/hooks";
-import { updateFeeding, updateSleep } from "@/db/repo";
-import type { DiaperType, Feeding, ID, MilkType, Sleep } from "@/db/types";
+import { useLastBreastSide, useRecentAmounts, useSolids } from "@/db/hooks";
+import { updateDiaper, updateFeeding, updateSleep } from "@/db/repo";
+import type { Diaper, DiaperType, Feeding, FeedingKind, ID, MilkType, Sleep, SolidReaction, StoolColor, StoolConsistency } from "@/db/types";
 import { rescheduleFeedingReminder } from "@/features/reminders/actions";
+import { foodKey, foodSuggestions } from "@/features/foods/logic";
 import { buildFeedingPresets } from "./presets";
+import { suggestedBreastSide } from "./sides";
 import { useLogging } from "./use-logging";
-import { useT, type MessageKey } from "@/i18n";
+import { useLocale, useT, type MessageKey } from "@/i18n";
 import { toMl, volumeNumber } from "@/lib/units";
 import { MIN, fromLocalInput, toLocalInput } from "@/lib/time";
 
@@ -111,6 +113,40 @@ interface Props {
   initialTab: "feed" | "diaper" | "sleep";
   editFeedingId?: ID;
   editSleepId?: ID;
+  editDiaperId?: ID;
+  /** Start the feed tab on solid food. */
+  solid?: boolean;
+}
+
+const COLORS: StoolColor[] = ["yellow", "green", "brown", "black", "red", "white"];
+const CONSISTENCIES: StoolConsistency[] = ["runny", "soft", "formed", "hard"];
+
+/** Optional chips: tapping the selected one clears it. */
+function ChipGroup<T extends string>({ label, value, options, onChange }: { label: string; value: T | ""; options: { value: T; label: string }[]; onChange: (v: T | "") => void }) {
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-1 text-sm font-medium">{label}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((o) => {
+          const active = value === o.value;
+          return (
+            <button
+              key={o.value}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange(active ? "" : o.value)}
+              className={clsx(
+                "min-h-11 rounded-full border px-4 text-sm font-medium",
+                active ? "border-primary bg-primary text-primary-fg" : "border-line bg-surface2",
+              )}
+            >
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
 }
 
 function QuickLogForm({
@@ -118,27 +154,33 @@ function QuickLogForm({
   initialTab,
   editing: feeding,
   editingSleep: sleep,
+  editingDiaper: diaper,
+  solid = false,
 }: {
   onClose: () => void;
   initialTab: "feed" | "diaper" | "sleep";
   editing?: Feeding;
   editingSleep?: Sleep;
+  editingDiaper?: Diaper;
+  solid?: boolean;
 }) {
   const t = useT();
+  const locale = useLocale();
   const { baby, settings } = useApp();
   const { logFeeding: addFeeding, logDiaper: addDiaper, logSleep: addSleep } = useLogging();
   const unit = settings.volumeUnit;
   const recent = useRecentAmounts(baby.id);
+  const solids = useSolids(baby.id);
+  const suggestedSide = suggestedBreastSide(useLastBreastSide(baby.id));
   const editFeedingId = feeding?.id;
   const editSleepId = sleep?.id;
+  const editDiaperId = diaper?.id;
   const editUnit = feeding?.enteredUnit ?? unit;
 
   // The sheet unmounts this form when closed, so state starts fresh from `feeding` / `sleep` on every open.
-  const [tab, setTab] = useState<"feed" | "diaper" | "sleep">(sleep ? "sleep" : initialTab);
-  const [feedKind, setFeedKind] = useState<"bottle" | "breast" | "pump">(
-    feeding?.kind === "breast" || feeding?.kind === "pump" ? feeding.kind : "bottle",
-  );
-  const [when, setWhen] = useState<When>(feeding ? { custom: toLocalInput(feeding.at) } : { offsetMin: 0 });
+  const [tab, setTab] = useState<"feed" | "diaper" | "sleep">(sleep ? "sleep" : diaper ? "diaper" : initialTab);
+  const [feedKind, setFeedKind] = useState<FeedingKind>(feeding ? feeding.kind : solid ? "solid" : "bottle");
+  const [when, setWhen] = useState<When>(feeding || diaper ? { custom: toLocalInput((feeding ?? diaper)!.at) } : { offsetMin: 0 });
   const [targets, setTargets] = useState<ID[]>([baby.id]);
   const [amount, setAmount] = useState(feeding?.amountMl !== undefined ? String(volumeNumber(feeding.amountMl, editUnit)) : "");
   const [formUnit, setFormUnit] = useState<"oz" | "ml">(editUnit);
@@ -147,16 +189,65 @@ function QuickLogForm({
   const [durationMin, setDurationMin] = useState(
     feeding?.durationSec ? String(Math.max(1, Math.round(feeding.durationSec / 60))) : "15",
   );
-  const [note, setNote] = useState(feeding?.note ?? sleep?.note ?? "");
+  const [note, setNote] = useState(feeding?.note ?? sleep?.note ?? diaper?.note ?? "");
   const [showMore, setShowMore] = useState(Boolean(feeding));
+  const [food, setFood] = useState(feeding?.food ?? "");
+  const [firstTime, setFirstTime] = useState(feeding?.firstTime ?? false);
+  const [reaction, setReaction] = useState<SolidReaction>(feeding?.reaction ?? "none");
+  const [diaperType, setDiaperType] = useState<DiaperType>(diaper?.type ?? "wet");
+  const [color, setColor] = useState<StoolColor | "">(diaper?.color ?? "");
+  const [consistency, setConsistency] = useState<StoolConsistency | "">(diaper?.consistency ?? "");
+  const [rash, setRash] = useState(diaper?.rash ?? false);
+  const [showDiaperMore, setShowDiaperMore] = useState(Boolean(diaper?.color || diaper?.consistency || diaper?.rash));
 
   const [sleepStart, setSleepStart] = useState(() => toLocalInput(sleep?.startedAt ?? Date.now() - 30 * MIN));
   const [sleepEnd, setSleepEnd] = useState(() => toLocalInput(sleep?.endedAt ?? Date.now()));
   const [sleepError, setSleepError] = useState("");
 
-  const editing = Boolean(feeding || sleep);
+  const editing = Boolean(feeding || sleep || diaper);
 
   const presets = useMemo(() => buildFeedingPresets(recent ?? [], unit, 4, 3), [recent, unit]);
+  const foodOptions = useMemo(() => foodSuggestions(solids ?? [], locale), [solids, locale]);
+  const isNewFood =
+    solids !== undefined &&
+    food.trim() !== "" &&
+    !solids.some((s) => s.id !== editFeedingId && s.food && foodKey(s.food) === foodKey(food));
+
+  async function saveSolid() {
+    const payload = {
+      at: resolveAt(when),
+      kind: "solid" as const,
+      food: food.trim(),
+      firstTime: firstTime || isNewFood || undefined,
+      reaction,
+      note: note.trim() || undefined,
+      amountMl: undefined,
+      enteredUnit: undefined,
+      milk: undefined,
+      side: undefined,
+      durationSec: undefined,
+    };
+    if (editFeedingId) {
+      await updateFeeding(editFeedingId, payload);
+      onClose();
+      return;
+    }
+    onClose();
+    await addFeeding(targets, payload);
+  }
+
+  const stool = diaperType === "dirty" || diaperType === "both";
+  const diaperDetails = (type: DiaperType = diaperType) => ({
+    color: type === "dirty" || type === "both" ? color || undefined : undefined,
+    consistency: type === "dirty" || type === "both" ? consistency || undefined : undefined,
+    rash: rash || undefined,
+  });
+
+  async function saveDiaper() {
+    if (!editDiaperId) return;
+    await updateDiaper(editDiaperId, { at: resolveAt(when), type: diaperType, note: note.trim() || undefined, ...diaperDetails() });
+    onClose();
+  }
 
   async function logFeeding(ml: number | undefined, enteredUnit: "oz" | "ml") {
     const at = resolveAt(when);
@@ -196,7 +287,7 @@ function QuickLogForm({
 
   async function logDiaper(type: DiaperType) {
     onClose();
-    await addDiaper(targets, type, resolveAt(when), note.trim() || undefined);
+    await addDiaper(targets, type, resolveAt(when), note.trim() || undefined, diaperDetails(type));
   }
 
   async function saveSleep() {
@@ -240,20 +331,71 @@ function QuickLogForm({
 
       {tab === "feed" ? (
         <>
-          {(settings.showBreastPump || feedKind !== "bottle") && (
-            <Segmented
-              label={t("quick.feedKind")}
-              value={feedKind}
-              onChange={setFeedKind}
-              options={[
-                { value: "bottle", label: t("timer.bottle") },
-                { value: "breast", label: t("timer.breast") },
-                { value: "pump", label: t("timer.pump") },
-              ]}
-            />
-          )}
+          <Segmented
+            label={t("quick.feedKind")}
+            value={feedKind}
+            onChange={setFeedKind}
+            options={[
+              { value: "bottle" as FeedingKind, label: t("timer.bottle") },
+              ...(settings.showBreastPump || feedKind === "breast" || feedKind === "pump"
+                ? [
+                    { value: "breast" as FeedingKind, label: t("timer.breast") },
+                    { value: "pump" as FeedingKind, label: t("timer.pump") },
+                  ]
+                : []),
+              { value: "solid" as FeedingKind, label: t("quick.solids") },
+            ]}
+          />
 
-          {feedKind === "bottle" ? (
+          {feedKind === "solid" ? (
+            <>
+              <Field label={t("food.name")}>
+                {(id) => (
+                  <>
+                    <input
+                      id={id}
+                      list={`${id}-foods`}
+                      className={inputClass}
+                      value={food}
+                      maxLength={80}
+                      autoComplete="off"
+                      placeholder={t("food.placeholder")}
+                      onChange={(e) => setFood(e.target.value)}
+                    />
+                    <datalist id={`${id}-foods`}>
+                      {foodOptions.map((f) => (
+                        <option key={f} value={f} />
+                      ))}
+                    </datalist>
+                  </>
+                )}
+              </Field>
+              {isNewFood && <p className="text-sm font-semibold text-primary">{t("food.newFood")}</p>}
+              {!isNewFood && (
+                <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface2 p-3">
+                  <p className="text-sm font-semibold">{t("food.firstTime")}</p>
+                  <Switch checked={firstTime} onChange={setFirstTime} label={t("food.firstTime")} />
+                </div>
+              )}
+              <Segmented
+                label={t("food.reaction")}
+                value={reaction}
+                onChange={setReaction}
+                options={[
+                  { value: "none" as SolidReaction, label: t("food.reaction.none") },
+                  { value: "mild" as SolidReaction, label: t("food.reaction.mild") },
+                  { value: "concerning" as SolidReaction, label: t("food.reaction.concerning") },
+                ]}
+              />
+              <WhenPicker value={when} onChange={setWhen} />
+              <Field label={t("common.note")}>
+                {(id) => <input id={id} className={inputClass} value={note} maxLength={280} onChange={(e) => setNote(e.target.value)} />}
+              </Field>
+              <Button variant="primary" size="lg" disabled={food.trim() === ""} onClick={saveSolid}>
+                {editing ? t("common.save") : t("food.log")}
+              </Button>
+            </>
+          ) : feedKind === "bottle" ? (
             <>
               {!editing && (
                 <div>
@@ -355,6 +497,14 @@ function QuickLogForm({
                   { value: "both", label: t("timer.both") },
                 ]}
               />
+              {suggestedSide && !editing && (
+                <p className="-mt-1 text-xs text-muted">
+                  {t("timer.sideHint", {
+                    next: t(suggestedSide === "left" ? "timer.left" : "timer.right"),
+                    last: t(suggestedSide === "left" ? "timer.right" : "timer.left"),
+                  })}
+                </p>
+              )}
               <Field label={t("timer.durationMin")}>
                 {(id) => (
                   <input
@@ -409,21 +559,69 @@ function QuickLogForm({
         </>
       ) : tab === "diaper" ? (
         <>
-          <div>
-            <p className="mb-2 text-sm font-medium">{t("quick.tapToLog")}</p>
-            <div className="grid grid-cols-2 gap-2">
-              {(["wet", "dirty", "both", "dry"] as const).map((type) => (
-                <Button key={type} size="lg" onClick={() => logDiaper(type)}>
-                  <DiaperIcon type={type} className="size-6 text-diaper" />
-                  {t(`diaper.${type}` as MessageKey)}
-                </Button>
-              ))}
+          {editing ? (
+            <Segmented
+              label={t("quick.diaper")}
+              value={diaperType}
+              onChange={setDiaperType}
+              options={("wet dirty both dry".split(" ") as DiaperType[]).map((type) => ({ value: type, label: t(`diaper.${type}` as MessageKey) }))}
+            />
+          ) : (
+            <div>
+              <p className="mb-2 text-sm font-medium">{t("quick.tapToLog")}</p>
+              <div className="grid grid-cols-2 gap-2">
+                {(["wet", "dirty", "both", "dry"] as const).map((type) => (
+                  <Button key={type} size="lg" onClick={() => logDiaper(type)}>
+                    <DiaperIcon type={type} className="size-6 text-diaper" />
+                    {t(`diaper.${type}` as MessageKey)}
+                  </Button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
           <WhenPicker value={when} onChange={setWhen} />
+          <button
+            type="button"
+            className="inline-flex min-h-11 items-center gap-2 self-start rounded-xl border border-line bg-surface2 px-3.5 text-sm font-semibold text-fg transition active:scale-[0.98]"
+            aria-expanded={showDiaperMore}
+            onClick={() => setShowDiaperMore((v) => !v)}
+          >
+            {t("diaper.details")}
+            {showDiaperMore ? <ChevronUp aria-hidden className="size-4 text-muted" /> : <ChevronDown aria-hidden className="size-4 text-muted" />}
+          </button>
+          {showDiaperMore && (
+            <div className="flex flex-col gap-3">
+              {(!editing || stool) && (
+                <>
+                  <p className="text-xs text-muted">{t("diaper.stoolHint")}</p>
+                  <ChipGroup
+                    label={t("diaper.color")}
+                    value={color}
+                    onChange={setColor}
+                    options={COLORS.map((c) => ({ value: c, label: t(`diaper.color.${c}` as MessageKey) }))}
+                  />
+                  <ChipGroup
+                    label={t("diaper.consistency")}
+                    value={consistency}
+                    onChange={setConsistency}
+                    options={CONSISTENCIES.map((c) => ({ value: c, label: t(`diaper.consistency.${c}` as MessageKey) }))}
+                  />
+                </>
+              )}
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface2 p-3">
+                <p className="text-sm font-semibold">{t("diaper.rash")}</p>
+                <Switch checked={rash} onChange={setRash} label={t("diaper.rash")} />
+              </div>
+            </div>
+          )}
           <Field label={t("common.note")}>
             {(id) => <input id={id} className={inputClass} value={note} maxLength={280} onChange={(e) => setNote(e.target.value)} />}
           </Field>
+          {editing && (
+            <Button variant="primary" size="lg" onClick={saveDiaper}>
+              {t("common.save")}
+            </Button>
+          )}
         </>
       ) : (
         <>
@@ -462,26 +660,39 @@ function QuickLogForm({
   );
 }
 
-export function QuickLogSheet({ open, onClose, initialTab, editFeedingId, editSleepId }: Props) {
+export function QuickLogSheet({ open, onClose, initialTab, editFeedingId, editSleepId, editDiaperId, solid }: Props) {
   const t = useT();
   const title = editFeedingId
     ? t("quick.editFeeding")
     : editSleepId
       ? t("timer.editSleep")
-      : t("quick.title");
+      : editDiaperId
+        ? t("quick.editDiaper")
+        : t("quick.title");
   return (
     <Sheet open={open} onClose={onClose} title={title}>
-      <QuickLogLoader onClose={onClose} initialTab={initialTab} editFeedingId={editFeedingId} editSleepId={editSleepId} />
+      <QuickLogLoader onClose={onClose} initialTab={initialTab} editFeedingId={editFeedingId} editSleepId={editSleepId} editDiaperId={editDiaperId} solid={solid} />
     </Sheet>
   );
 }
 
-/** For edits, waits for the feeding or sleep to load so the form can start with the right values. */
-function QuickLogLoader({ onClose, initialTab, editFeedingId, editSleepId }: Omit<Props, "open">) {
+/** For edits, waits for the entry to load so the form can start with the right values. */
+function QuickLogLoader({ onClose, initialTab, editFeedingId, editSleepId, editDiaperId, solid }: Omit<Props, "open">) {
   const feeding = useLiveQuery(async () => (editFeedingId ? ((await db.feedings.get(editFeedingId)) ?? null) : null), [editFeedingId]);
   const sleep = useLiveQuery(async () => (editSleepId ? ((await db.sleeps.get(editSleepId)) ?? null) : null), [editSleepId]);
+  const diaper = useLiveQuery(async () => (editDiaperId ? ((await db.diapers.get(editDiaperId)) ?? null) : null), [editDiaperId]);
   if (editFeedingId && !feeding) return null;
   if (editSleepId && !sleep) return null;
-  return <QuickLogForm onClose={onClose} initialTab={initialTab} editing={feeding ?? undefined} editingSleep={sleep ?? undefined} />;
+  if (editDiaperId && !diaper) return null;
+  return (
+    <QuickLogForm
+      onClose={onClose}
+      initialTab={initialTab}
+      editing={feeding ?? undefined}
+      editingSleep={sleep ?? undefined}
+      editingDiaper={diaper ?? undefined}
+      solid={solid}
+    />
+  );
 }
 

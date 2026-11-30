@@ -35,6 +35,10 @@ export interface Baby {
 
 export type FeedingKind = "bottle" | "breast" | "pump" | "solid";
 export type MilkType = "formula" | "breastmilk" | "mixed";
+export type SolidReaction = "none" | "mild" | "concerning";
+
+/** Baby milk feedings (bottle or breast). Pumping and solid food don't reset the feed timer or count as milk intake. */
+export const isMilkFeeding = (f: { kind: FeedingKind }) => f.kind === "bottle" || f.kind === "breast";
 
 export interface Feeding extends Base {
   kind: FeedingKind;
@@ -46,15 +50,24 @@ export interface Feeding extends Base {
   side?: "left" | "right" | "both";
   durationSec?: number;
   note?: string;
+  /** Solid food only. */
+  food?: string;
+  firstTime?: boolean;
+  reaction?: SolidReaction;
 }
 
 export type DiaperType = "wet" | "dirty" | "both" | "dry";
+export type StoolColor = "yellow" | "green" | "brown" | "black" | "red" | "white";
+export type StoolConsistency = "runny" | "soft" | "formed" | "hard";
 
 export interface Diaper extends Base {
   at: number;
   tz: string;
   type: DiaperType;
   note?: string;
+  color?: StoolColor;
+  consistency?: StoolConsistency;
+  rash?: boolean;
 }
 
 export interface Measurement extends Base {

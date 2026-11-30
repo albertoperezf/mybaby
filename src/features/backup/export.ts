@@ -124,12 +124,15 @@ export async function buildCsv(kind: CsvKind): Promise<string> {
         milk: f.milk ?? "",
         side: f.side ?? "",
         duration_sec: f.durationSec ?? "",
+        food: f.food ?? "",
+        first_time: f.firstTime ? "yes" : "",
+        reaction: f.reaction ?? "",
         note: f.note ?? "",
       }));
     return toCsv(
-      ["id", "baby_id", "baby_name", "time_iso", "tz", "kind", "amount_ml", "amount_oz", "entered_unit", "milk", "side", "duration_sec", "note"],
+      ["id", "baby_id", "baby_name", "time_iso", "tz", "kind", "amount_ml", "amount_oz", "entered_unit", "milk", "side", "duration_sec", "food", "first_time", "reaction", "note"],
       rows,
-      ["baby_name", "note"],
+      ["baby_name", "food", "note"],
     );
   }
 
@@ -144,9 +147,12 @@ export async function buildCsv(kind: CsvKind): Promise<string> {
         time_iso: isoTime(d.at),
         tz: d.tz,
         type: d.type,
+        color: d.color ?? "",
+        consistency: d.consistency ?? "",
+        rash: d.rash ? "yes" : "",
         note: d.note ?? "",
       }));
-    return toCsv(["id", "baby_id", "baby_name", "time_iso", "tz", "type", "note"], rows, ["baby_name", "note"]);
+    return toCsv(["id", "baby_id", "baby_name", "time_iso", "tz", "type", "color", "consistency", "rash", "note"], rows, ["baby_name", "note"]);
   }
 
   if (kind === "vaccines") {

@@ -170,6 +170,9 @@ export async function importCsvText(text: string, fallbackBabyId: ID): Promise<I
         milk: r.milk || undefined,
         side: r.side === "left" || r.side === "right" || r.side === "both" ? r.side : undefined,
         durationSec: num(r.duration_sec),
+        food: r.food ? unguardText(r.food) : undefined,
+        firstTime: r.first_time === "yes" ? true : undefined,
+        reaction: r.reaction === "none" || r.reaction === "mild" || r.reaction === "concerning" ? r.reaction : undefined,
         note: r.note ? unguardText(r.note) : undefined,
       });
     } else if (kind === "sleeps") {
@@ -247,6 +250,9 @@ export async function importCsvText(text: string, fallbackBabyId: ID): Promise<I
         at: Date.parse(r.time_iso),
         tz: r.tz || deviceTz(),
         type: r.type,
+        color: r.color || undefined,
+        consistency: r.consistency || undefined,
+        rash: r.rash === "yes" ? true : undefined,
         note: r.note ? unguardText(r.note) : undefined,
       });
     } else {

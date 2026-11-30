@@ -92,6 +92,10 @@ export const LANDING_COPY = {
         a: "Open Settings, choose Share with your partner, and send the invite link. Your partner joins in one tap. You can stop sharing at any time: the encrypted copy is deleted and each phone keeps its own data.",
       },
       {
+        q: "How do I back up my data?",
+        a: "Export an encrypted file from Settings, or turn on encrypted sync and open the invite link on your own second phone or tablet. Either way your data survives losing a phone.",
+      },
+      {
         q: "Why is my installed app empty?",
         a: "On iPhone, an app added to the Home Screen has its own storage, separate from Safari. Open the installed app and paste your partner's invite link, or restore a backup, to bring your data in.",
       },
@@ -196,6 +200,10 @@ export const LANDING_COPY = {
       {
         q: "¿Cómo funciona compartir con mi pareja?",
         a: "Abre Ajustes, elige Compartir con tu pareja y envía el enlace de invitación. Tu pareja se une con un toque. Puedes dejar de compartir cuando quieras: se borra la copia cifrada y cada móvil conserva sus datos.",
+      },
+      {
+        q: "¿Cómo hago una copia de seguridad?",
+        a: "Exporta un archivo cifrado desde Ajustes, o activa la sincronización cifrada y abre el enlace de invitación en tu propio segundo móvil o tableta. En ambos casos tus datos sobreviven si pierdes un móvil.",
       },
       {
         q: "¿Por qué mi app instalada está vacía?",

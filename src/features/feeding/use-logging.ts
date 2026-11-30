@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { useToast } from "@/components/ui";
-import { addDiapers, addFeedings, addSleeps, softDelete, type FeedingInput } from "@/db/repo";
+import { addDiapers, addFeedings, addSleeps, softDelete, type DiaperDetails, type FeedingInput } from "@/db/repo";
 import type { DiaperType, ID } from "@/db/types";
 import { rescheduleFeedingReminder } from "@/features/reminders/actions";
 import { formatDurationShort } from "@/features/timers/timer-store";
@@ -17,9 +17,11 @@ export function useLogging() {
   const logFeeding = useCallback(
     async (babyIds: ID[], input: FeedingInput) => {
       const rows = await addFeedings(babyIds, input);
-      const isPump = input.kind === "pump";
+      const isPump = input.kind === "pump" || input.kind === "solid";
       if (!isPump) await Promise.all(babyIds.map((id) => rescheduleFeedingReminder(id)));
-      const message = isPump
+      const message = input.kind === "solid"
+        ? t("quick.loggedSolid", { food: input.food ?? "" })
+        : isPump
         ? t("timer.loggedPump")
         : input.kind === "breast"
           ? t("timer.loggedBreast", { duration: formatDurationShort(input.durationSec ?? 0) })
@@ -39,8 +41,8 @@ export function useLogging() {
   );
 
   const logDiaper = useCallback(
-    async (babyIds: ID[], type: DiaperType, at = Date.now(), note?: string) => {
-      const rows = await addDiapers(babyIds, type, at, note);
+    async (babyIds: ID[], type: DiaperType, at = Date.now(), note?: string, details?: DiaperDetails) => {
+      const rows = await addDiapers(babyIds, type, at, note, details);
       toast.show({
         message: t("quick.loggedDiaper", { type: t(`diaper.${type}` as MessageKey) }),
         actionLabel: t("common.undo"),

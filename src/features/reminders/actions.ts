@@ -2,6 +2,7 @@ import { ulid } from "ulid";
 import { db } from "@/db/schema";
 import { deviceId, getSetting } from "@/db/settings";
 import type { ID, Reminder, ReminderKind, Schedule } from "@/db/types";
+import { isMilkFeeding } from "@/db/types";
 import { MIN } from "@/lib/time";
 import { applyQuietHours, nextFeedingFire, nextOccurrence } from "./schedule";
 
@@ -22,7 +23,7 @@ async function lastFeedingAt(babyId: ID): Promise<number | undefined> {
   const last = await db.feedings
     .where("[babyId+at]")
     .between([babyId, 0], [babyId, Number.MAX_SAFE_INTEGER])
-    .filter((f) => !f.deletedAt && f.kind !== "pump")
+    .filter((f) => !f.deletedAt && isMilkFeeding(f))
     .last();
   return last?.at;
 }

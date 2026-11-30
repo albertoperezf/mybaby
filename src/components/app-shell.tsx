@@ -18,7 +18,7 @@ import { I18nProvider, useT, type MessageKey } from "@/i18n";
 import { BRAND } from "@/lib/brand";
 import { requestPersistence } from "@/lib/pwa";
 import { applyTheme } from "@/lib/theme";
-import { AppContextProvider } from "./app-context";
+import { AppContextProvider, type QuickLogOptions } from "./app-context";
 import { BabyAvatar } from "./baby-avatar";
 import { ThemeToggle } from "./theme-toggle";
 import { ToastProvider } from "./ui";
@@ -26,7 +26,7 @@ import { ToastProvider } from "./ui";
 const NAV: { href: string; label: MessageKey; icon: LucideIcon; also?: string[] }[] = [
   { href: "/app", label: "nav.home", icon: House },
   { href: "/app/log", label: "nav.log", icon: ClipboardList },
-  { href: "/app/growth", label: "nav.health", icon: HeartPulse, also: ["/app/vaccines", "/app/medications", "/app/visits", "/app/milestones", "/app/report"] },
+  { href: "/app/growth", label: "nav.health", icon: HeartPulse, also: ["/app/vaccines", "/app/medications", "/app/visits", "/app/milestones", "/app/foods", "/app/report"] },
   { href: "/app/reminders", label: "nav.reminders", icon: Bell },
   { href: "/app/settings", label: "nav.settings", icon: Settings },
 ];
@@ -147,19 +147,21 @@ type FrameProps = {
 function Frame({ settings, babies, baby, children }: FrameProps) {
   const t = useT();
   const pathname = usePathname();
-  const [quick, setQuick] = useState<{ open: boolean; tab: "feed" | "diaper" | "sleep"; editFeedingId?: ID; editSleepId?: ID }>(() => {
-    // Home-screen / Siri Shortcut deep links: /app?quick=feed or ?quick=diaper or ?quick=sleep
+  const [quick, setQuick] = useState<QuickLogOptions & { open: boolean; tab: "feed" | "diaper" | "sleep" }>(() => {
+    // Home-screen / Siri Shortcut deep links: /app?quick=feed, diaper, sleep or solid
     const q = new URLSearchParams(window.location.search).get("quick");
     const tab = q === "diaper" ? "diaper" : q === "sleep" ? "sleep" : "feed";
-    return { open: q === "feed" || q === "diaper" || q === "sleep", tab };
+    return { open: q === "feed" || q === "diaper" || q === "sleep" || q === "solid", tab, solid: q === "solid" };
   });
 
-  const openQuickLog = useCallback((opts?: { tab?: "feed" | "diaper" | "sleep"; editFeedingId?: ID; editSleepId?: ID }) => {
+  const openQuickLog = useCallback((opts?: QuickLogOptions) => {
     setQuick({
       open: true,
-      tab: opts?.editSleepId ? "sleep" : (opts?.tab ?? "feed"),
+      tab: opts?.editSleepId ? "sleep" : opts?.editDiaperId ? "diaper" : (opts?.tab ?? "feed"),
       editFeedingId: opts?.editFeedingId,
       editSleepId: opts?.editSleepId,
+      editDiaperId: opts?.editDiaperId,
+      solid: opts?.solid,
     });
   }, []);
 
@@ -280,7 +282,9 @@ function Frame({ settings, babies, baby, children }: FrameProps) {
         initialTab={quick.tab}
         editFeedingId={quick.editFeedingId}
         editSleepId={quick.editSleepId}
-        onClose={() => setQuick((q) => ({ ...q, open: false, editFeedingId: undefined, editSleepId: undefined }))}
+        editDiaperId={quick.editDiaperId}
+        solid={quick.solid}
+        onClose={() => setQuick((q) => ({ ...q, open: false, editFeedingId: undefined, editSleepId: undefined, editDiaperId: undefined, solid: undefined }))}
       />
     </AppContextProvider>
   );

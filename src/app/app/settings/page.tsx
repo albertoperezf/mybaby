@@ -16,6 +16,7 @@ import { BabySheet } from "@/features/babies/baby-form";
 import { DecryptBackupSheet, ExportBackupSheet } from "@/features/backup/backup-sheets";
 import { isEncryptedBackupText } from "@/features/backup/crypto";
 import { SharingSection, useShares } from "@/features/sync/sharing-section";
+import { ShortcutsSection } from "@/features/shortcuts/shortcuts-section";
 import { TrackersEditor } from "@/features/home/trackers-editor";
 import { rebaseForBaby } from "@/features/vaccines/repo";
 import { shouldShowVitaminD } from "@/features/vitamind/logic";
@@ -266,6 +267,10 @@ export default function SettingsPage() {
             summary={shares && shares.length > 0 ? t("sharing.summaryOn", { n: shares.length }) : t("sharing.summaryOff")}
           >
             <SharingSection />
+          </MobileAccordionCard>
+
+          <MobileAccordionCard title={t("shortcuts.title")} summary={t("shortcuts.summary")}>
+            <ShortcutsSection />
           </MobileAccordionCard>
 
           <MobileAccordionCard title={t("settings.preferences")} summary={prefSummary} gapClass="gap-4">

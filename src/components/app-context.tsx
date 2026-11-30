@@ -3,13 +3,22 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { Baby, ID, SettingsValues } from "@/db/types";
 
+export interface QuickLogOptions {
+  tab?: "feed" | "diaper" | "sleep";
+  editFeedingId?: ID;
+  editSleepId?: ID;
+  editDiaperId?: ID;
+  /** Opens the feed tab on solid food. */
+  solid?: boolean;
+}
+
 export interface AppContextValue {
   settings: SettingsValues;
   babies: Baby[];
   /** Currently selected baby (always defined once onboarding is done). */
   baby: Baby;
   setActiveBaby: (id: ID) => void;
-  openQuickLog: (opts?: { tab?: "feed" | "diaper" | "sleep"; editFeedingId?: ID; editSleepId?: ID }) => void;
+  openQuickLog: (opts?: QuickLogOptions) => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);

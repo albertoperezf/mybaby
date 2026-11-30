@@ -629,6 +629,167 @@ test.describe("home trackers", () => {
   });
 });
 
+/** Writes a note-only feeding `daysAgo` days back straight into IndexedDB; returns that local date as yyyy-MM-dd. */
+async function seedOldFeeding(page: Page, daysAgo: number, note: string): Promise<string> {
+  return page.evaluate(
+    async ([days, text]) => {
+      const db = await new Promise<IDBDatabase>((res) => {
+        const r = indexedDB.open("mybaby");
+        r.onsuccess = () => res(r.result);
+      });
+      const babies = await new Promise<{ id: string }[]>((res) => {
+        const r = db.transaction("babies").objectStore("babies").getAll();
+        r.onsuccess = () => res(r.result as { id: string }[]);
+      });
+      const at = Date.now() - Number(days) * 86_400_000;
+      const row = {
+        id: `OLD-${text}`,
+        babyId: babies[0].id,
+        kind: "bottle",
+        at,
+        tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        amountMl: 100,
+        enteredUnit: "ml",
+        note: text,
+        createdAt: at,
+        updatedAt: at,
+      };
+      await new Promise<void>((res) => {
+        const tx = db.transaction("feedings", "readwrite");
+        tx.objectStore("feedings").put(row);
+        tx.oncomplete = () => res();
+      });
+      db.close();
+      const d = new Date(at);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    },
+    [daysAgo, note] as const,
+  );
+}
+
+test.describe("quick wins: diaper details, solids, search, summary, trends, shortcuts", () => {
+  test.use({ colorScheme: "light" });
+
+  test("diaper details can be logged, edited from the Log and found by search", async ({ page }) => {
+    await onboard(page);
+    await page.getByRole("button", { name: "Quick log" }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByRole("radio", { name: "Diaper", exact: true }).click();
+    await sheet.getByRole("button", { name: "More details" }).click();
+    await sheet.getByRole("button", { name: "Green", exact: true }).click();
+    await sheet.getByRole("button", { name: "Runny", exact: true }).click();
+    await sheet.getByRole("button", { name: "Dirty", exact: true }).click();
+
+    await page.getByRole("link", { name: "Log", exact: true }).first().click();
+    await expect(page.getByText("Green · Runny")).toBeVisible();
+
+    await page.getByRole("button", { name: "Edit" }).first().click();
+    const edit = page.getByRole("dialog");
+    await expect(edit.getByRole("heading", { name: "Edit diaper" })).toBeVisible();
+    await edit.getByRole("switch", { name: "Diaper rash" }).click();
+    await edit.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Green · Runny · Diaper rash")).toBeVisible();
+
+    await page.getByRole("button", { name: /Search & filter/ }).click();
+    await page.getByLabel("Search entries").fill("rash");
+    await expect(page.getByText("Green · Runny · Diaper rash")).toBeVisible();
+    await page.getByLabel("Search entries").fill("zzz");
+    await expect(page.getByText("No entries match.")).toBeVisible();
+    await page.getByRole("button", { name: "Clear search and filters" }).click();
+    await expect(page.getByText("Green · Runny · Diaper rash")).toBeVisible();
+  });
+
+  test("solid foods are logged with a reaction and show up in the Log and the Foods page", async ({ page }) => {
+    await onboard(page);
+    await page.getByRole("button", { name: "Quick log" }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByRole("radio", { name: "Solids", exact: true }).click();
+    await sheet.getByLabel("Food").fill("Peanut butter");
+    await expect(sheet.getByText("First time trying this food.")).toBeVisible();
+    await sheet.getByRole("radio", { name: "Mild", exact: true }).click();
+    await sheet.getByRole("button", { name: "Log food" }).click();
+    await expect(page.getByText("Logged Peanut butter")).toBeVisible();
+
+    await page.getByRole("link", { name: "Log", exact: true }).first().click();
+    await expect(page.getByText("Solids · Peanut butter")).toBeVisible();
+
+    await page.getByRole("link", { name: "Health" }).first().click();
+    await page.getByRole("link", { name: "Foods", exact: true }).first().click();
+    await expect(page.getByRole("heading", { name: "Foods", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Common allergens" })).toBeVisible();
+    await expect(page.getByText(/First eaten/).first()).toBeVisible();
+    await expect(page.getByText("Reaction: Mild").first()).toBeVisible();
+    await expect(page.getByText("Peanut butter", { exact: true })).toBeVisible();
+  });
+
+  test("find an older day by date and filter by type", async ({ page }) => {
+    await onboard(page);
+    await page.getByRole("button", { name: "Log 3 oz" }).click();
+    const date = await seedOldFeeding(page, 20, "old-feed-note");
+    await page.reload();
+    await page.getByRole("link", { name: "Log", exact: true }).first().click();
+    await expect(page.getByText("old-feed-note")).toHaveCount(0);
+
+    await page.getByRole("button", { name: /Search & filter/ }).click();
+    await page.getByLabel("Go to date").fill(date);
+    await expect(page.getByText("old-feed-note")).toBeVisible();
+
+    await page.getByRole("button", { name: "Clear search and filters" }).click();
+    await page.getByLabel("Show", { exact: true }).selectOption("diaper");
+    await expect(page.getByText("No entries match.")).toBeVisible();
+  });
+
+  test("share today's summary uses the share sheet with a readable recap", async ({ page }) => {
+    await page.addInitScript(() => {
+      (navigator as unknown as { share: (d: unknown) => Promise<void> }).share = (data) => {
+        (window as unknown as { __shared: unknown }).__shared = data;
+        return Promise.resolve();
+      };
+    });
+    await onboard(page);
+    await page.getByRole("button", { name: "Log 3 oz" }).click();
+    await page.getByRole("link", { name: "Log", exact: true }).first().click();
+    await page.getByRole("button", { name: "Share summary" }).click();
+    const shared = await page.evaluate(() => (window as unknown as { __shared: { text: string } }).__shared.text);
+    expect(shared).toContain("Ada ·");
+    expect(shared).toContain("Milk feeds: 1");
+    expect(shared).toContain("Logged with MyBabyLog");
+  });
+
+  test("trends switch between metrics and ranges", async ({ page }) => {
+    await onboard(page);
+    await page.getByRole("link", { name: "Log", exact: true }).first().click();
+    await expect(page.getByRole("img", { name: "Milk per day, last 7 days" })).toBeVisible();
+    await page.getByRole("radio", { name: "Diapers", exact: true }).click();
+    await page.getByRole("radio", { name: "30 days", exact: true }).click();
+    await expect(page.getByRole("img", { name: "Diapers per day, last 30 days" })).toBeVisible();
+    await page.getByRole("radio", { name: "Sleep", exact: true }).click();
+    await expect(page.getByRole("img", { name: "Sleep per day, last 30 days" })).toBeVisible();
+  });
+
+  test("breast timer suggests the other side after a left-side session", async ({ page }) => {
+    await onboard(page);
+    await page.getByRole("button", { name: "Quick log" }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByRole("radio", { name: "Breast", exact: true }).click();
+    await sheet.getByRole("radio", { name: "Left", exact: true }).click();
+    await sheet.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Next breastfeed: start on Right (last: Left)")).toBeVisible();
+  });
+
+  test("Settings documents the Siri Shortcut and home-screen links", async ({ page }) => {
+    await onboard(page);
+    await page.getByRole("link", { name: "Settings" }).first().click();
+    await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+    const trigger = page.getByRole("button", { name: /Shortcuts/ });
+    if ((await trigger.isVisible()) && (await trigger.getAttribute("aria-expanded")) === "false") await trigger.click();
+    await expect(page.getByText(/\/app\?quick=feed$/)).toBeVisible();
+    await expect(page.getByText(/\/app\?quick=solid$/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Copy link: Log a diaper" })).toBeVisible();
+    await expect(page.getByText("iPhone: Siri and Shortcuts")).toBeVisible();
+  });
+});
+
 test.describe("i18n and themes", () => {
   test("switches to Spanish", async ({ page }) => {
     await onboard(page);
@@ -659,9 +820,25 @@ test.describe("i18n and themes", () => {
       expect(trackerResults.violations.map((v) => `trackers asleep: ${v.id} (${v.nodes[0]?.target})`)).toEqual([]);
       await page.getByRole("button", { name: "Wake up" }).click();
       await expect(page.getByRole("img", { name: /Awake for/ })).toBeVisible();
+
+      // Quick log on solids and on diaper details.
+      await page.getByRole("button", { name: "Quick log" }).click();
+      const quick = page.getByRole("dialog");
+      await quick.getByRole("radio", { name: "Solids", exact: true }).click();
+      await quick.getByLabel("Food").fill("Banana");
+      await page.waitForTimeout(300);
+      const solidsResults = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+      expect(solidsResults.violations.map((v) => `quick log solids: ${v.id} (${v.nodes[0]?.target})`)).toEqual([]);
+      await quick.getByRole("radio", { name: "Diaper", exact: true }).click();
+      await quick.getByRole("button", { name: "More details" }).click();
+      await page.waitForTimeout(300);
+      const diaperResults = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+      expect(diaperResults.violations.map((v) => `quick log diaper: ${v.id} (${v.nodes[0]?.target})`)).toEqual([]);
+      await page.keyboard.press("Escape");
       for (const link of ["Home", "Log", "Health", "Reminders", "Settings"]) {
         await page.getByRole("link", { name: link, exact: true }).first().click();
         await page.waitForTimeout(300);
+        if (link === "Log") await page.getByRole("button", { name: /Search & filter/ }).click();
         const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
         expect(results.violations.map((v) => `${link}: ${v.id} (${v.nodes[0]?.target})`)).toEqual([]);
       }
@@ -677,7 +854,7 @@ test.describe("i18n and themes", () => {
       }
 
       // Medications, Doctor visits, Milestones, and Pediatrician report pages
-      for (const tab of ["Meds", "Visits", "Milestones"]) {
+      for (const tab of ["Meds", "Visits", "Milestones", "Foods"]) {
         await page.getByRole("link", { name: tab, exact: true }).first().click();
         await page.waitForTimeout(300);
         const tabResults = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();

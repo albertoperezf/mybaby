@@ -8,7 +8,11 @@ A private, offline-first PWA for newborn care: feeding and diaper log, reminders
 
 - **Feeding log**: one-tap presets (2/3/4 oz or 60/90/120 ml, plus your last amount), floating quick-action button for a 2-tap flow from any screen, back-dated times, notes, milk type, edit and undo. Log for several babies at once (twins).
 - **Timers (sleep, breast, pump)**: one-tap live timers on the home screen that survive page reloads — sleep (start/wake up, today's total + nap count), breastfeeding (left/right side switcher and pause), and pumping (side, timer, optional amount; kept separate from baby intake totals). Manual logging and editing for past sleeps, breastfeeds and pump sessions in Quick Log and Log.
-- **Diapers**: wet / dirty / both / dry.
+- **Diapers**: wet / dirty / both / dry, with optional stool colour, consistency and diaper-rash details; entries can be edited from the Log.
+- **Solid foods and allergens**: log foods with first-time and reaction flags (they don't reset the milk-feed timer or count as milk intake); the **Foods** tab under Health lists foods tried and when each common allergen (peanut, egg, milk, wheat, soy, fish, shellfish, tree nuts, sesame) was first eaten. Informational only.
+- **Log search and trends**: search entries, filter by type, jump to a date, and 7/14/30-day trends for milk, diapers and sleep. "Share summary" sends a plain-text recap of today to a partner, nanny or doctor through the share sheet (or copies it).
+- **Breast side hint**: the breast timer starts on the side opposite the last session and says so.
+- **Shortcuts**: Settings documents the deep links (`/app?quick=feed|diaper|sleep|solid`) for Siri Shortcuts and the home-screen icon menu.
 - **Stats**: last fed X ago, daily totals, average interval, 7-day chart.
 - **At-a-glance trackers**: the Home hero shows one to three live rings (time since last feed, diaper change and nap), chosen per device in Settings or from the hero's customize button. The layout adapts to the count; diaper interval and awake window are configurable (nap defaults to a typical awake window for the baby's age).
 - **Share with your partner**: sync one baby between two phones with an invite link (end-to-end encrypted, no accounts); join from the invite link or by pasting it into an installed app; stop sharing at any time. Needs the optional relay storage below.

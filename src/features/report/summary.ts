@@ -71,6 +71,7 @@ export function buildDailyReport(
   for (const f of feedings) {
     const row = byKey.get(dayKey(f.at, f.tz, opts.dayStartHour));
     if (!row) continue;
+    if (f.kind === "solid") continue;
     if (f.kind === "pump") {
       row.pumpCount += 1;
       row.pumpMl += f.amountMl ?? 0;

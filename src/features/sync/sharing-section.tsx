@@ -127,6 +127,7 @@ export function SharingSection() {
   return (
     <>
       <p className="text-sm text-muted">{t("sharing.intro")}</p>
+      <p className="text-sm text-muted">{t("sharing.backupNote")}</p>
       {enabled === false && byBaby.size === 0 && <p className="text-sm font-medium">{t("sharing.unavailable")}</p>}
       <ul className="flex flex-col gap-2">
         {babies?.map((b) => (

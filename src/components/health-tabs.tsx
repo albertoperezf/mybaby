@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useT } from "@/i18n";
 
-/** Growth, Vaccines, Medications, Doctor visits and Milestones share the "Health" tab in the main navigation. */
+/** Growth, Vaccines, Medications, Doctor visits, Milestones and Foods share the "Health" tab in the main navigation. */
 export function HealthTabs() {
   const t = useT();
   const pathname = usePathname();
@@ -15,6 +15,7 @@ export function HealthTabs() {
     { href: "/app/medications", label: t("nav.meds") },
     { href: "/app/visits", label: t("nav.visits") },
     { href: "/app/milestones", label: t("nav.milestones") },
+    { href: "/app/foods", label: t("nav.foods") },
   ];
   return (
     <nav

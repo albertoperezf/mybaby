@@ -210,6 +210,17 @@ describe("two-device sync", () => {
     expect(await dbA.feedings.count()).toBe(452);
   });
 
+  it("carries solid-food and diaper-detail fields to the other device", async () => {
+    const { dbA, dbB, a, b } = pair();
+    await dbA.babies.add(baby());
+    await dbA.feedings.add(feeding("S1", { kind: "solid", food: "Peanut butter", firstTime: true, reaction: "mild", amountMl: undefined }));
+    await dbA.diapers.add(diaper("D9", { type: "dirty", color: "green", consistency: "runny", rash: true }));
+    const secret = await a.startSharing("BABY1");
+    await b.joinShare(secret, "BABY1");
+    expect(await dbB.feedings.get("S1")).toMatchObject({ kind: "solid", food: "Peanut butter", firstTime: true, reaction: "mild" });
+    expect(await dbB.diapers.get("D9")).toMatchObject({ color: "green", consistency: "runny", rash: true });
+  });
+
   it("stopping removes the relay copy; the other device ends gracefully and keeps its data", async () => {
     const { dbA, dbB, a, b } = pair();
     await dbA.babies.add(baby());

@@ -5,6 +5,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo } from "react";
 import { db } from "./schema";
 import type { Baby, Diaper, DoctorVisit, Feeding, ID, Measurement, Medication, Milestone, Reminder, Sleep, Vaccine } from "./types";
+import { isMilkFeeding } from "./types";
 
 const FOREVER = Number.MAX_SAFE_INTEGER;
 
@@ -56,7 +57,7 @@ export function useLastFeeding(babyId: ID | null | undefined): Feeding | null | 
     const last = await db.feedings
       .where("[babyId+at]")
       .between([babyId, Dexie.minKey], [babyId, Dexie.maxKey])
-      .filter((f) => !f.deletedAt && f.kind !== "pump")
+      .filter((f) => !f.deletedAt && isMilkFeeding(f))
       .last();
     return last ?? null;
   }, [babyId]);
@@ -71,6 +72,33 @@ export function useLastDiaper(babyId: ID | null | undefined): Diaper | null | un
       .filter((d) => !d.deletedAt)
       .last();
     return last ?? null;
+  }, [babyId]);
+}
+
+/** Solid-food entries for a baby, newest first. */
+export function useSolids(babyId: ID | null | undefined): Feeding[] | undefined {
+  return useLiveQuery(async () => {
+    if (!babyId) return [];
+    const rows = await db.feedings
+      .where("[babyId+at]")
+      .between([babyId, Dexie.minKey], [babyId, Dexie.maxKey])
+      .filter((f) => !f.deletedAt && f.kind === "solid")
+      .toArray();
+    return rows.reverse();
+  }, [babyId]);
+}
+
+/** Side of the most recent breastfeed, for the "start on the other side" hint. */
+export function useLastBreastSide(babyId: ID | null | undefined): Feeding["side"] | null | undefined {
+  return useLiveQuery(async () => {
+    if (!babyId) return null;
+    const last = await db.feedings
+      .where("[babyId+at]")
+      .between([babyId, Dexie.minKey], [babyId, Dexie.maxKey])
+      .reverse()
+      .filter((f) => !f.deletedAt && f.kind === "breast")
+      .first();
+    return last?.side ?? null;
   }, [babyId]);
 }
 

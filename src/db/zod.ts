@@ -45,6 +45,9 @@ export const feedingSchema = z.object({
   side: z.enum(["left", "right", "both"]).optional(),
   durationSec: z.number().nonnegative().optional(),
   note,
+  food: z.string().max(80).optional(),
+  firstTime: z.boolean().optional(),
+  reaction: z.enum(["none", "mild", "concerning"]).optional(),
 });
 
 export const diaperSchema = z.object({
@@ -53,6 +56,9 @@ export const diaperSchema = z.object({
   tz,
   type: z.enum(["wet", "dirty", "both", "dry"]),
   note,
+  color: z.enum(["yellow", "green", "brown", "black", "red", "white"]).optional(),
+  consistency: z.enum(["runny", "soft", "formed", "hard"]).optional(),
+  rash: z.boolean().optional(),
 });
 
 export const measurementSchema = z.object({

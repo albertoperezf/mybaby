@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 // Broad regression guard: realistic data, every page, both locales and two themes.
 // Fails on console/page errors, failed requests, horizontal overflow or placeholder text leaking into the UI.
 
-const ROUTES = ["/", "/privacy", "/join", "/app", "/app/log", "/app/growth", "/app/vaccines", "/app/medications", "/app/visits", "/app/milestones", "/app/report", "/app/reminders", "/app/settings"];
+const ROUTES = ["/", "/privacy", "/join", "/app", "/app/log", "/app/growth", "/app/vaccines", "/app/medications", "/app/visits", "/app/milestones", "/app/foods", "/app/report", "/app/reminders", "/app/settings"];
 
 async function seed(page: Page) {
   await page.goto("/app");

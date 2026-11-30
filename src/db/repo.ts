@@ -74,6 +74,9 @@ export interface FeedingInput {
   side?: Feeding["side"];
   durationSec?: number;
   note?: string;
+  food?: string;
+  firstTime?: boolean;
+  reaction?: Feeding["reaction"];
 }
 
 /** Logs the same feeding for one or more babies (twins). Returns created ids for undo. */
@@ -93,7 +96,7 @@ export async function addFeedings(babyIds: ID[], input: FeedingInput): Promise<F
 
 export async function updateFeeding(
   id: ID,
-  patch: Partial<Pick<Feeding, "at" | "kind" | "amountMl" | "enteredUnit" | "milk" | "side" | "durationSec" | "note">>,
+  patch: Partial<Pick<Feeding, "at" | "kind" | "amountMl" | "enteredUnit" | "milk" | "side" | "durationSec" | "note" | "food" | "firstTime" | "reaction">>,
 ) {
   await db.feedings.update(id, { ...patch, updatedAt: Date.now() });
 }
@@ -133,11 +136,17 @@ export async function updateSleep(id: ID, patch: Partial<Pick<Sleep, "startedAt"
 
 // ---- diapers ---------------------------------------------------------------
 
-export async function addDiapers(babyIds: ID[], type: DiaperType, at = Date.now(), note?: string): Promise<Diaper[]> {
+export type DiaperDetails = Partial<Pick<Diaper, "color" | "consistency" | "rash">>;
+
+export async function addDiapers(babyIds: ID[], type: DiaperType, at = Date.now(), note?: string, details: DiaperDetails = {}): Promise<Diaper[]> {
   const base = await stamp();
-  const rows: Diaper[] = babyIds.map((babyId) => ({ id: ulid(), babyId, type, at, tz: deviceTz(), note, ...base }));
+  const rows: Diaper[] = babyIds.map((babyId) => ({ id: ulid(), babyId, type, at, tz: deviceTz(), note, ...details, ...base }));
   await db.diapers.bulkAdd(rows);
   return rows;
+}
+
+export async function updateDiaper(id: ID, patch: Partial<Pick<Diaper, "at" | "type" | "note" | "color" | "consistency" | "rash">>): Promise<void> {
+  await db.diapers.update(id, { ...patch, updatedAt: Date.now() });
 }
 
 // ---- measurements ----------------------------------------------------------

@@ -23,6 +23,7 @@ export default function manifest(): MetadataRoute.Manifest {
     shortcuts: [
       { name: "Log feeding", url: "/app?quick=feed", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Log diaper", url: "/app?quick=diaper", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Log sleep", url: "/app?quick=sleep", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
     ],
   };
 }
