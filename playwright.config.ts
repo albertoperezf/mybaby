@@ -16,6 +16,8 @@ export default defineConfig({
     url: `http://localhost:${PORT}/app`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
+    // In-memory relay so partner sharing can be tested without external storage.
+    env: { SYNC_STORE: "memory" },
   },
   projects: [
     { name: "mobile", use: { ...devices["Pixel 7"], channel } },

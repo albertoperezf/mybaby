@@ -606,6 +606,63 @@ test.describe("i18n and themes", () => {
   }
 });
 
+test.describe("sharing between two parents", () => {
+  test.use({ colorScheme: "light" });
+
+  test("partner joins with the invite link, entries sync both ways, and sharing can be stopped", async ({ page, browser, baseURL }) => {
+    await onboard(page);
+    await page.getByRole("link", { name: "Settings" }).first().click();
+    await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+    const trigger = page.getByRole("button", { name: /Share with your partner/ });
+    if ((await trigger.isVisible()) && (await trigger.getAttribute("aria-expanded")) === "false") await trigger.click();
+    await page.getByRole("button", { name: "Share Ada" }).click();
+    await page.getByRole("button", { name: "Invite link" }).click();
+    const link = await page.getByRole("textbox", { name: "Invite link" }).inputValue();
+    expect(link).toContain("/join#s=");
+
+    // The second parent opens the link on their own device (separate storage).
+    const partnerContext = await browser.newContext({ baseURL });
+    const partner = await partnerContext.newPage();
+    await partner.goto(link);
+    await expect(partner.getByRole("heading", { name: "Join Ada's log" })).toBeVisible();
+    await partner.getByRole("checkbox", { name: "I understand" }).check();
+    await partner.getByRole("button", { name: "Join and sync" }).click();
+    await expect(partner.getByRole("heading", { name: "Ada", level: 1 })).toBeVisible();
+
+    const sees = async (who: Page, text: string) => {
+      await who.getByRole("link", { name: "Log" }).first().click();
+      await expect(async () => {
+        await who.evaluate(() => window.dispatchEvent(new Event("focus")));
+        await expect(who.getByText(text).first()).toBeVisible({ timeout: 1_000 });
+      }).toPass({ timeout: 20_000 });
+      await who.getByRole("link", { name: "Home" }).first().click();
+    };
+
+    await page.getByRole("link", { name: "Home" }).first().click();
+    await page.getByRole("button", { name: "Log 3 oz" }).click();
+    await sees(partner, "3 oz");
+    await partner.getByRole("button", { name: "Log 2 oz" }).click();
+    await sees(page, "2 oz");
+
+    await page.getByRole("link", { name: "Settings" }).first().click();
+    await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+    if ((await trigger.isVisible()) && (await trigger.getAttribute("aria-expanded")) === "false") await trigger.click();
+    page.once("dialog", (d) => void d.accept());
+    await page.getByRole("button", { name: "Stop sharing" }).click();
+    await expect(page.getByRole("button", { name: "Share Ada" })).toBeVisible();
+
+    await partner.getByRole("link", { name: "Settings" }).first().click();
+    await expect(partner.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+    const partnerTrigger = partner.getByRole("button", { name: /Share with your partner/ });
+    if ((await partnerTrigger.isVisible()) && (await partnerTrigger.getAttribute("aria-expanded")) === "false") await partnerTrigger.click();
+    await expect(async () => {
+      await partner.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await expect(partner.getByText("Sharing was stopped.")).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
+    await partnerContext.close();
+  });
+});
+
 test.describe("privacy and offline", () => {
   test("makes no requests to third-party origins", async ({ page, baseURL }) => {
     const foreign: string[] = [];

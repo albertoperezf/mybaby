@@ -191,6 +191,25 @@ export interface SettingsValues {
 
 export type SettingKey = keyof SettingsValues;
 
+/** A baby shared with a partner through an end-to-end-encrypted relay room. Never exported in backups. */
+export interface Share {
+  babyId: ID;
+  /** Root secret from the invite link; every key is derived from it. */
+  secret: string;
+  /** Last relay sequence number applied locally. */
+  cursor: number;
+  state: "ok" | "offline" | "error" | "ended";
+  createdAt: number;
+  lastSyncAt?: number;
+}
+
+/** The row version last exchanged with the relay, so unchanged rows are not pushed again. */
+export interface SyncKnown {
+  key: string; // `${table}:${id}`
+  babyId: ID;
+  updatedAt: number;
+}
+
 export interface SettingRow {
   key: SettingKey;
   value: unknown;

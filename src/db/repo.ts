@@ -47,11 +47,12 @@ export async function setBabyArchived(id: ID, archived: boolean): Promise<void> 
 export async function deleteBabyForever(id: ID): Promise<void> {
   await db.transaction(
     "rw",
-    [db.babies, db.feedings, db.diapers, db.measurements, db.sleeps, db.medications, db.vaccines, db.visits, db.milestones, db.reminders, db.settings],
+    [db.babies, db.feedings, db.diapers, db.measurements, db.sleeps, db.medications, db.vaccines, db.visits, db.milestones, db.reminders, db.settings, db.shares, db.syncKnown],
     async () => {
-      for (const table of [db.feedings, db.diapers, db.measurements, db.sleeps, db.medications, db.vaccines, db.visits, db.milestones]) {
+      for (const table of [db.feedings, db.diapers, db.measurements, db.sleeps, db.medications, db.vaccines, db.visits, db.milestones, db.syncKnown]) {
         await table.where("babyId").equals(id).delete();
       }
+      await db.shares.delete(id);
       await db.reminders.where("babyId").equals(id).delete();
       await db.babies.delete(id);
       if ((await getSetting("activeBabyId")) === id) {

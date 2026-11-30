@@ -9,7 +9,9 @@ import type {
   Milestone,
   Reminder,
   SettingRow,
+  Share,
   Sleep,
+  SyncKnown,
   Vaccine,
 } from "./types";
 
@@ -25,6 +27,8 @@ export class AppDB extends Dexie {
   milestones!: Table<Milestone, string>;
   reminders!: Table<Reminder, string>;
   settings!: Table<SettingRow, string>;
+  shares!: Table<Share, string>;
+  syncKnown!: Table<SyncKnown, string>;
 
   constructor(name = "mybaby") {
     super(name);
@@ -45,6 +49,10 @@ export class AppDB extends Dexie {
     });
     this.version(3).stores({
       milestones: "id, babyId, [babyId+code], updatedAt",
+    });
+    this.version(4).stores({
+      shares: "babyId",
+      syncKnown: "key, babyId",
     });
   }
 }

@@ -40,8 +40,8 @@ export const qstashReceiver = (cfg: PushServerConfig) =>
 
 // Best-effort per-instance throttle; the real guard is that each request can only schedule alerts to a push endpoint.
 const hits = new Map<string, number[]>();
-export function rateLimited(request: Request, limit = 60, windowMs = 10 * 60_000, now = Date.now()): boolean {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+export function rateLimited(request: Request, limit = 60, windowMs = 10 * 60_000, now = Date.now(), bucket = "push"): boolean {
+  const ip = `${bucket}:${request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown"}`;
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < windowMs);
   recent.push(now);
   hits.set(ip, recent);

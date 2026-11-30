@@ -15,6 +15,7 @@ import type { Baby } from "@/db/types";
 import { BabySheet } from "@/features/babies/baby-form";
 import { DecryptBackupSheet, ExportBackupSheet } from "@/features/backup/backup-sheets";
 import { isEncryptedBackupText } from "@/features/backup/crypto";
+import { SharingSection, useShares } from "@/features/sync/sharing-section";
 import { rebaseForBaby } from "@/features/vaccines/repo";
 import { shouldShowVitaminD } from "@/features/vitamind/logic";
 import { useLocale, useT } from "@/i18n";
@@ -102,6 +103,7 @@ export default function SettingsPage() {
   const locale = useLocale();
   const toast = useToast();
   const allBabies = useBabies(true);
+  const shares = useShares();
   const [babySheet, setBabySheet] = useState<{ open: boolean; editing?: Baby }>({ open: false });
   const [exportSheet, setExportSheet] = useState<"encrypt" | "share" | null>(null);
   const [pendingEncrypted, setPendingEncrypted] = useState<string | null>(null);
@@ -257,6 +259,13 @@ export default function SettingsPage() {
               {t("baby.add")}
             </Button>
           </Card>
+
+          <MobileAccordionCard
+            title={t("sharing.title")}
+            summary={shares && shares.length > 0 ? t("sharing.summaryOn", { n: shares.length }) : t("sharing.summaryOff")}
+          >
+            <SharingSection />
+          </MobileAccordionCard>
 
           <MobileAccordionCard title={t("settings.preferences")} summary={prefSummary} gapClass="gap-4">
             <Segmented
