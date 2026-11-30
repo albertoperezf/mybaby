@@ -164,13 +164,20 @@ export default function GrowthPage() {
               <EmptyState art={<SproutIllustration />} text={t("growth.empty")} />
             </Card>
           )}
-          {list.map((m) => {
+          {list.map((m, idx) => {
             const s = summary(m);
             return (
               <Card key={m.id} className="flex flex-col gap-2">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="font-semibold">{formatDate(m.measuredOn, locale)}</p>
+                    <p className="font-semibold">
+                      {formatDate(m.measuredOn, locale)}
+                      {idx === 0 && (
+                        <span className="ml-2 inline-flex rounded-full bg-primary px-2 py-0.5 text-xs font-extrabold text-primary-fg">
+                          {t("growth.latest")}
+                        </span>
+                      )}
+                    </p>
                     <p className="text-sm text-muted">
                       {formatAge(s.age, t)} · {m.source === "doctor" ? t("growth.doctor") : t("growth.home")}
                     </p>

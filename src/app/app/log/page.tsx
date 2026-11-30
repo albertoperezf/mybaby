@@ -26,12 +26,16 @@ type Entry =
   | { kind: "sleep"; at: number; tz: string; row: Sleep }
   | { kind: "med"; at: number; tz: string; row: Medication };
 
+/** Days (with entries) shown before older ones are collapsed. */
+const RECENT_DAYS = 3;
+
 export default function LogPage() {
   const { baby, settings, openQuickLog } = useApp();
   const t = useT();
   const locale = useLocale();
   const toast = useToast();
   const [days, setDays] = useState(14);
+  const [showOlder, setShowOlder] = useState(false);
   const [editingMed, setEditingMed] = useState<Medication | undefined>();
   const { feedings, diapers, sleeps, medications, summary, now, since } = useRecent(days);
   const hasOlder = useHasOlderLogs(baby.id, since);
@@ -85,6 +89,8 @@ export default function LogPage() {
   }
 
   const recent = summary?.slice(-8);
+  const olderCount = Math.max(0, (groups?.length ?? 0) - RECENT_DAYS);
+  const visibleGroups = showOlder ? groups : groups?.slice(0, RECENT_DAYS);
 
   return (
     <div>
@@ -107,7 +113,7 @@ export default function LogPage() {
       )}
 
       <div className="flex flex-col gap-5">
-        {groups?.map(([key, entries]) => {
+        {visibleGroups?.map(([key, entries]) => {
           const ml = entries.reduce((a, e) => a + (e.kind === "feed" && e.row.kind !== "pump" ? (e.row.amountMl ?? 0) : 0), 0);
           const count = entries.filter((e) => e.kind === "feed" && e.row.kind !== "pump").length;
           return (
@@ -202,7 +208,12 @@ export default function LogPage() {
         })}
       </div>
 
-      {hasOlder && (
+      {olderCount > 0 && (
+        <Button className="mt-5 w-full" aria-expanded={showOlder} onClick={() => setShowOlder((v) => !v)}>
+          {showOlder ? t("log.hideOlder") : t("log.showOlder", { n: olderCount })}
+        </Button>
+      )}
+      {hasOlder && (showOlder || olderCount === 0) && (
         <Button className="mt-5 w-full" onClick={() => setDays((d) => d + 14)}>
           {t("log.loadMore")}
         </Button>

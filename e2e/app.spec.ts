@@ -137,6 +137,7 @@ test.describe("growth", () => {
     await expect(page.getByRole("img", { name: /Growth chart/ })).toBeVisible();
     await expect(page.getByText(/\d+(st|nd|rd|th) percentile/).first()).toBeVisible();
     await expect(page.getByText("7 lb 7 oz")).toBeVisible();
+    await expect(page.getByText("Latest", { exact: true })).toHaveCount(1);
   });
 });
 
