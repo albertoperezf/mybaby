@@ -8,17 +8,16 @@ import { BottleIcon, DiaperIcon, bottleFillLevel } from "@/components/activity-i
 import { useApp } from "@/components/app-context";
 import { Button, Field, Segmented, Sheet, inputClass } from "@/components/ui";
 import { db } from "@/db/schema";
-import { useLastAmount } from "@/db/hooks";
+import { useRecentAmounts } from "@/db/hooks";
 import { updateFeeding, updateSleep } from "@/db/repo";
 import type { DiaperType, Feeding, ID, MilkType, Sleep } from "@/db/types";
 import { rescheduleFeedingReminder } from "@/features/reminders/actions";
+import { buildFeedingPresets } from "./presets";
 import { useLogging } from "./use-logging";
 import { useT, type MessageKey } from "@/i18n";
-import { formatVolume, toMl, volumeNumber } from "@/lib/units";
+import { toMl, volumeNumber } from "@/lib/units";
 import { MIN, fromLocalInput, toLocalInput } from "@/lib/time";
 
-const PRESETS = { oz: [2, 3, 4], ml: [60, 90, 120] } as const;
-const FALLBACK_FOURTH = { oz: 5, ml: 150 } as const;
 const OFFSETS = [0, 5, 15, 30] as const;
 
 type When = { offsetMin: number } | { custom: string };
@@ -129,7 +128,7 @@ function QuickLogForm({
   const { baby, settings } = useApp();
   const { logFeeding: addFeeding, logDiaper: addDiaper, logSleep: addSleep } = useLogging();
   const unit = settings.volumeUnit;
-  const last = useLastAmount(baby.id);
+  const recent = useRecentAmounts(baby.id);
   const editFeedingId = feeding?.id;
   const editSleepId = sleep?.id;
   const editUnit = feeding?.enteredUnit ?? unit;
@@ -157,19 +156,7 @@ function QuickLogForm({
 
   const editing = Boolean(feeding || sleep);
 
-  const presets = useMemo(() => {
-    const base: { label: string; value: number; ml: number }[] = PRESETS[unit].map((v) => ({
-      label: formatVolume(toMl(v, unit), unit),
-      value: v,
-      ml: toMl(v, unit),
-    }));
-    const lastMl = last?.amountMl;
-    const fourth =
-      lastMl !== undefined
-        ? { label: `${t("quick.last")} ${formatVolume(lastMl, unit)}`, value: volumeNumber(lastMl, unit), ml: lastMl }
-        : { label: formatVolume(toMl(FALLBACK_FOURTH[unit], unit), unit), value: FALLBACK_FOURTH[unit], ml: toMl(FALLBACK_FOURTH[unit], unit) };
-    return [...base, fourth];
-  }, [unit, last, t]);
+  const presets = useMemo(() => buildFeedingPresets(recent ?? [], unit, 4, 3), [recent, unit]);
 
   async function logFeeding(ml: number | undefined, enteredUnit: "oz" | "ml") {
     const at = resolveAt(when);
@@ -272,16 +259,16 @@ function QuickLogForm({
                 <div>
                   <p className="mb-2 text-sm font-medium">{t("quick.tapToLog")}</p>
                   <div className="grid grid-cols-4 gap-2">
-                    {presets.map((p, i) => (
+                    {presets.map((p) => (
                       <Button
-                        key={i}
-                        variant={i === 3 && last ? "primary" : "secondary"}
+                        key={p.value}
+                        variant={p.isLast ? "primary" : "secondary"}
                         size="lg"
-                        className="flex-col !px-1 !text-base leading-tight"
+                        className="flex-col !px-1 !text-sm leading-tight"
                         onClick={() => logFeeding(p.ml, unit)}
                       >
                         <BottleIcon level={bottleFillLevel(p.ml)} className="size-6" />
-                        <span>{p.label}</span>
+                        <span>{p.isLast ? `${t("quick.last")} ${p.label}` : p.label}</span>
                       </Button>
                     ))}
                   </div>

@@ -6,21 +6,18 @@ import { useEffect, useRef, useState } from "react";
 import { BottleIcon, DiaperIcon, bottleFillLevel } from "@/components/activity-icons";
 import { useApp } from "@/components/app-context";
 import { Button, SectionTitle } from "@/components/ui";
-import { useLastAmount } from "@/db/hooks";
+import { useRecentAmounts } from "@/db/hooks";
 import type { DiaperType } from "@/db/types";
 import { useT, type MessageKey } from "@/i18n";
-import { formatVolume, toMl, volumeNumber } from "@/lib/units";
+import { buildFeedingPresets } from "./presets";
 import { useLogging } from "./use-logging";
 
-const PRESETS = { oz: [2, 3, 4], ml: [60, 90, 120] } as const;
-const PRESET_LEVELS = [0.28, 0.54, 0.82] as const;
-
-/** One-tap feeding presets and diaper buttons for the home screen. */
+/** One-tap feeding presets (prioritizing up to 3 recent amounts) and diaper buttons for the home screen. */
 export function QuickActions() {
   const { baby, settings, openQuickLog } = useApp();
   const t = useT();
   const unit = settings.volumeUnit;
-  const last = useLastAmount(baby.id);
+  const recent = useRecentAmounts(baby.id);
   const { logFeeding, logDiaper } = useLogging();
   const [confirmed, setConfirmed] = useState<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -40,65 +37,52 @@ export function QuickActions() {
     timerRef.current = setTimeout(() => setConfirmed((cur) => (cur === key ? null : cur)), 850);
   }
 
-  const lastValue = last ? volumeNumber(last.amountMl, unit) : null;
-  const presetMl = PRESETS[unit].map((v) => toMl(v, unit));
+  const presets = buildFeedingPresets(recent ?? [], unit, 3, 3);
 
   return (
     <div className="flex flex-col gap-5">
       <section aria-label={t("home.logFeed")}>
         <SectionTitle>{t("home.logFeed")}</SectionTitle>
         <div className="grid grid-cols-2 gap-3">
-          {presetMl.map((ml, i) => {
-            const key = `feed-${ml}`;
+          {presets.map((p) => {
+            const key = `feed-${p.value}`;
             const hit = confirmed === key;
             return (
               <Button
-                key={ml}
-                variant="feed"
+                key={p.value}
+                variant={p.isLast ? "primary" : "feed"}
                 size="lg"
-                className={clsx("gap-2.5 rounded-[1.75rem] text-2xl", hit && "animate-pop ring-2 ring-primary")}
+                className={clsx(
+                  "gap-2.5 rounded-[1.75rem]",
+                  !p.isLast && "text-2xl",
+                  hit && (p.isLast ? "animate-pop ring-2 ring-fg/40" : "animate-pop ring-2 ring-primary"),
+                )}
                 onClick={() => {
                   flash(key);
-                  void logFeeding([baby.id], { at: Date.now(), amountMl: ml, enteredUnit: unit });
+                  void logFeeding([baby.id], { at: Date.now(), amountMl: p.ml, enteredUnit: unit });
                 }}
-                aria-label={t("home.logAmount", { amount: formatVolume(ml, unit) })}
+                aria-label={p.isLast ? t("home.logLast", { amount: p.label }) : t("home.logAmount", { amount: p.label })}
               >
                 {hit ? (
-                  <Check aria-hidden className="size-7 shrink-0 text-ok" strokeWidth={3} />
+                  <Check aria-hidden className={clsx("size-7 shrink-0", !p.isLast && "text-ok")} strokeWidth={3} />
                 ) : (
-                  <BottleIcon level={PRESET_LEVELS[i]} className="size-7 shrink-0 text-feed" />
+                  <BottleIcon level={bottleFillLevel(p.ml)} className={clsx("size-7 shrink-0", !p.isLast && "text-feed")} />
                 )}
-                {formatVolume(ml, unit)}
+                {p.isLast ? (
+                  <span className="flex flex-col items-start leading-tight">
+                    <span className="text-xs font-semibold">{t("quick.last")}</span>
+                    <span className="text-xl">{p.label}</span>
+                  </span>
+                ) : (
+                  p.label
+                )}
               </Button>
             );
           })}
-          {last && lastValue !== null && !PRESETS[unit].some((p) => p === lastValue) ? (
-            <Button
-              size="lg"
-              variant="primary"
-              className={clsx("gap-2.5 rounded-[1.75rem]", confirmed === "feed-last" && "animate-pop ring-2 ring-fg/40")}
-              onClick={() => {
-                flash("feed-last");
-                void logFeeding([baby.id], { at: Date.now(), amountMl: last.amountMl, enteredUnit: unit });
-              }}
-              aria-label={t("home.logLast", { amount: formatVolume(last.amountMl, unit) })}
-            >
-              {confirmed === "feed-last" ? (
-                <Check aria-hidden className="size-7 shrink-0" strokeWidth={3} />
-              ) : (
-                <BottleIcon level={bottleFillLevel(last.amountMl)} className="size-7 shrink-0" />
-              )}
-              <span className="flex flex-col items-start leading-tight">
-                <span className="text-xs font-semibold opacity-85">{t("quick.last")}</span>
-                <span className="text-xl">{formatVolume(last.amountMl, unit)}</span>
-              </span>
-            </Button>
-          ) : (
-            <Button size="lg" variant="ghost" className="gap-2.5 rounded-[1.75rem] border-2 border-dashed border-line" onClick={() => openQuickLog({ tab: "feed" })}>
-              <Plus aria-hidden className="size-6 shrink-0" />
-              {t("home.other")}
-            </Button>
-          )}
+          <Button size="lg" variant="ghost" className="gap-2.5 rounded-[1.75rem] border-2 border-dashed border-line" onClick={() => openQuickLog({ tab: "feed" })}>
+            <Plus aria-hidden className="size-6 shrink-0" />
+            {t("home.other")}
+          </Button>
         </div>
       </section>
 
@@ -136,7 +120,7 @@ export function QuickActions() {
 
       <Button
         variant="secondary"
-        className="w-full justify-between rounded-2xl px-4 shadow-soft"
+        className="hidden w-full justify-between rounded-2xl px-4 shadow-soft lg:inline-flex"
         onClick={() => openQuickLog({ tab: "feed" })}
       >
         <span className="inline-flex items-center gap-2.5">

@@ -75,6 +75,21 @@ export function useLastAmount(babyId: ID | null | undefined): { amountMl: number
   }, [babyId]);
 }
 
+/** Recent bottle amounts (newest first), used to populate smart quick-add presets. */
+export function useRecentAmounts(babyId: ID | null | undefined, limit = 30): number[] | undefined {
+  return useLiveQuery(async () => {
+    if (!babyId) return [];
+    const rows = await db.feedings
+      .where("[babyId+at]")
+      .between([babyId, Dexie.minKey], [babyId, Dexie.maxKey])
+      .reverse()
+      .filter((f) => !f.deletedAt && f.kind === "bottle" && f.amountMl !== undefined && f.amountMl > 0)
+      .limit(limit)
+      .toArray();
+    return rows.map((r) => r.amountMl as number);
+  }, [babyId, limit]);
+}
+
 export function useSleeps(babyId: ID | null | undefined, since = 0): Sleep[] | undefined {
   return useLiveQuery(
     async () => {

@@ -26,8 +26,27 @@ test.describe("feeding log", () => {
     await page.getByRole("dialog").getByRole("button", { name: "4 oz" }).click();
     await expect(page.getByText("Logged 4 oz")).toBeVisible();
 
-    // last-used amount is now offered as a preset
-    await expect(page.getByRole("button", { name: "Log last amount, 4 oz" })).toHaveCount(0); // 4 oz is already a preset
+    // Last-used amount is promoted to the primary preset on Home
+    await expect(page.getByRole("button", { name: "Log last amount, 4 oz" })).toBeVisible();
+
+    // Log two more distinct amounts (5 oz, 6 oz) and verify the 3 latest appear on Home & Quick Log
+    for (const val of ["5", "6"]) {
+      await page.getByRole("button", { name: "Quick log" }).click();
+      const dlg = page.getByRole("dialog");
+      await dlg.getByLabel("Other amount").fill(val);
+      await dlg.getByRole("button", { name: "Log feeding" }).click();
+      await expect(page.getByText(`Logged ${val} oz`)).toBeVisible();
+    }
+    await expect(page.getByRole("button", { name: "Log last amount, 6 oz" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Log 5 oz" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Log 4 oz" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Quick log" }).click();
+    const dlg = page.getByRole("dialog");
+    await expect(dlg.getByRole("button", { name: "Last 6 oz" })).toBeVisible();
+    await expect(dlg.getByRole("button", { name: "5 oz" })).toBeVisible();
+    await expect(dlg.getByRole("button", { name: "4 oz" })).toBeVisible();
+    await page.keyboard.press("Escape");
   });
 
   test("custom amount in ml, backdated time, and editing from the log", async ({ page }) => {
