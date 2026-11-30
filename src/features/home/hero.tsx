@@ -15,7 +15,7 @@ import { formatAge } from "@/lib/age";
 import { MIN, formatClock, formatElapsed, toDateInput } from "@/lib/time";
 import { formatVolume } from "@/lib/units";
 import { ageInDays } from "@/lib/who";
-import { TrackerCard, type TrackerSize, type TrackerView } from "./tracker-card";
+import { TrackerCard, loadingView, type TrackerSize, type TrackerView } from "./tracker-card";
 import { awakeWindowMin, normalizeTrackers } from "./trackers";
 import { TrackersSheet } from "./trackers-editor";
 
@@ -35,7 +35,7 @@ function FeedTracker({ size }: TrackerProps) {
   const now = useNow(15_000, last?.id);
   const reminders = useReminders();
   const stateText = useStateText(t("hero.state.due"));
-  if (last === undefined) return null;
+  if (last === undefined) return <TrackerCard view={loadingView("feed", t("tracker.feed"))} size={size} />;
 
   const reminder = reminders?.find((r) => r.babyId === baby.id && r.kind === "feeding-interval" && r.enabled);
   const next = reminder?.nextFireAt;
@@ -84,7 +84,7 @@ function DiaperTracker({ size }: TrackerProps) {
   const last = useLastDiaper(baby.id);
   const now = useNow(15_000, last?.id);
   const stateText = useStateText(t("tracker.due.diaper"));
-  if (last === undefined) return null;
+  if (last === undefined) return <TrackerCard view={loadingView("diaper", t("tracker.diaper"))} size={size} />;
 
   const ratio = last ? feedRatio(now - last.at, settings.diaperIntervalMin) : null;
   const state = ratio === null ? "fresh" : feedState(ratio);
@@ -124,7 +124,7 @@ function NapTracker({ size }: TrackerProps) {
   const lastEnd = useLastSleepEnd(baby.id);
   const now = useNow(15_000, `${active?.id}|${lastEnd?.id}|${lastEnd?.endedAt}`);
   const stateText = useStateText(t("tracker.due.nap"));
-  if (active === undefined || lastEnd === undefined) return null;
+  if (active === undefined || lastEnd === undefined) return <TrackerCard view={loadingView("nap", t("tracker.nap"))} size={size} />;
 
   const base = { id: "nap" as const, name: t("tracker.nap"), emptyTitle: t("tracker.noNaps"), emptyHint: t("tracker.noNapsHint"), icon: <Moon aria-hidden /> };
 

@@ -80,6 +80,17 @@ test("every page renders cleanly with realistic data (en/es, light/dark)", async
   page.on("response", (r) => {
     if (r.status() >= 400 && !r.url().includes("_vercel")) problems.push(`http ${r.status()}: ${r.url()}`);
   });
+  // DevTools Issues panel (CSP violations, form fields without id/name, ...) feeds Lighthouse's best-practices score.
+  const cdp = await page.context().newCDPSession(page);
+  cdp.on("Audits.issueAdded", (e) => problems.push(`devtools issue: ${e.issue.code} ${JSON.stringify(e.issue.details).slice(0, 200)}`));
+  await cdp.send("Audits.enable");
+  await page.addInitScript(() => {
+    const w = window as unknown as { __cls: number };
+    w.__cls = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as unknown as { hadRecentInput: boolean; value: number }[]) if (!entry.hadRecentInput) w.__cls += entry.value;
+    }).observe({ type: "layout-shift", buffered: true });
+  });
 
   await seed(page);
   for (const [theme, locale] of [["light", "en"], ["dark", "es"]]) {
@@ -87,6 +98,11 @@ test("every page renders cleanly with realistic data (en/es, light/dark)", async
     for (const route of ROUTES) {
       await page.goto(route);
       await page.waitForTimeout(300);
+      if (route === "/app") {
+        await page.waitForTimeout(1000);
+        const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);
+        if (cls > 0.1) problems.push(`${theme}/${locale} Home layout shift ${cls.toFixed(3)} (limit 0.1)`);
+      }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (overflow > 1) problems.push(`${theme}/${locale} ${route}: horizontal overflow ${overflow}px`);
       const body = await page.locator("body").innerText();

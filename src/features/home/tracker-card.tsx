@@ -55,7 +55,27 @@ export interface TrackerView {
   emptyTitle: string;
   emptyHint: string;
   icon: ReactNode;
+  /** Same layout as a loaded tracker, with the content hidden, so nothing moves when data arrives. */
+  loading?: boolean;
 }
+
+export const loadingView = (id: HomeTracker, name: string): TrackerView => ({
+  id,
+  name,
+  ariaLabel: "",
+  ratio: null,
+  state: "fresh",
+  value: "\u00a0",
+  sub: "\u00a0",
+  detailLabel: "\u00a0",
+  detail: "\u00a0",
+  stateText: "\u00a0",
+  extra: "\u00a0",
+  emptyTitle: "",
+  emptyHint: "",
+  icon: null,
+  loading: true,
+});
 
 function valueSize(size: TrackerSize, len: number): string {
   if (size === 1) return len >= 8 ? "text-base sm:text-xl" : len >= 6 ? "text-xl sm:text-2xl" : "text-2xl sm:text-3xl";
@@ -67,7 +87,12 @@ function Ring({ view, size }: { view: TrackerView; size: TrackerSize }) {
   const { ratio, state, value } = view;
   const progress = ratio === null ? 0 : Math.min(ratio, 1);
   return (
-    <div role="img" aria-label={view.ariaLabel} className={clsx("relative grid shrink-0 place-items-center", RING_BOX[size])}>
+    <div
+      role={view.loading ? undefined : "img"}
+      aria-label={view.loading ? undefined : view.ariaLabel}
+      aria-hidden={view.loading || undefined}
+      className={clsx("relative grid shrink-0 place-items-center", RING_BOX[size])}
+    >
       <svg viewBox="0 0 176 176" aria-hidden className="absolute inset-0 size-full -rotate-90">
         <circle cx="88" cy="88" r={R} fill="none" stroke="var(--surface)" strokeOpacity={0.75} strokeWidth="14" strokeDasharray={ratio === null ? "2 12" : undefined} strokeLinecap="round" />
         {ratio !== null && (
@@ -111,6 +136,7 @@ function StatePill({ view, className }: { view: TrackerView; className?: string 
     <p
       className={clsx(
         "inline-flex rounded-full px-3 py-1 font-extrabold",
+        view.loading && "invisible",
         state === "fresh" || state === "asleep" ? TONE_PILL[view.id] : "bg-surface",
         state === "soon" && "text-warn",
         (state === "due" || state === "overdue") && "text-danger",
@@ -124,6 +150,7 @@ function StatePill({ view, className }: { view: TrackerView; className?: string 
 
 /** One timer in the Home hero. One tracker gets the large layout; two or three share the row. */
 export function TrackerCard({ view, size }: { view: TrackerView; size: TrackerSize }) {
+  const hide = view.loading ? "invisible" : undefined;
   if (size === 1) {
     return (
       <div className="flex items-center gap-4 sm:gap-6">
@@ -136,10 +163,10 @@ export function TrackerCard({ view, size }: { view: TrackerView; size: TrackerSi
             </>
           ) : (
             <>
-              <p className="text-sm font-bold uppercase tracking-wide text-muted">{view.detailLabel}</p>
-              <p className="text-xl font-extrabold">{view.detail}</p>
+              <p className={clsx("text-sm font-bold uppercase tracking-wide text-muted", hide)}>{view.detailLabel}</p>
+              <p className={clsx("text-xl font-extrabold", hide)}>{view.detail}</p>
               <StatePill view={view} className="text-sm" />
-              {view.extra && <p className="text-muted">{view.extra}</p>}
+              {view.extra && <p className={clsx("text-muted", hide)}>{view.extra}</p>}
             </>
           )}
         </div>
@@ -156,8 +183,8 @@ export function TrackerCard({ view, size }: { view: TrackerView; size: TrackerSi
       ) : (
         <>
           <StatePill view={view} className={size === 3 ? "px-2 py-0.5 text-xs" : "text-sm"} />
-          <p className={clsx("font-semibold", size === 3 ? "text-xs" : "text-sm")}>{view.detail}</p>
-          {size === 2 && view.extra && <p className="text-xs text-muted">{view.extra}</p>}
+          <p className={clsx("font-semibold", size === 3 ? "text-xs" : "text-sm", hide)}>{view.detail}</p>
+          {size === 2 && view.extra && <p className={clsx("text-xs text-muted", hide)}>{view.extra}</p>}
         </>
       )}
     </div>

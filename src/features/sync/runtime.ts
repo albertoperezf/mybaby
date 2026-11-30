@@ -1,17 +1,9 @@
-"use client";
-
-import { useEffect } from "react";
 import { db } from "@/db/schema";
 import { deviceId } from "@/db/settings";
 import { createSyncEngine } from "./engine";
 import { httpTransport } from "./api";
 
+/** The engine pulls in zod and the crypto helpers, so load this module only when sharing is in use. */
 export const sync = createSyncEngine({ db, transport: httpTransport, deviceId });
-
-/** Mounted once inside the app frame; keeps shared babies in sync while the app is open. */
-export function SyncRunner() {
-  useEffect(() => sync.start(), []);
-  return null;
-}
 
 export const inviteUrl = (origin: string, secret: string) => `${origin}/join#s=${secret}`;

@@ -25,6 +25,8 @@ export function JoinByLink() {
       <p className="text-sm text-muted">{t("join.pasteHint")}</p>
       <input
         value={text}
+        name="invite-link"
+        id="join-invite-link"
         onChange={(e) => {
           setText(e.target.value);
           setInvalid(false);

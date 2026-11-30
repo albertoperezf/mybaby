@@ -73,6 +73,7 @@ function ShareRow({ baby, share, enabled }: { baby: Baby; share?: Share; enabled
                 <div className="flex flex-col gap-2">
                   <input
                     readOnly
+                    name="invite-url"
                     aria-label={t("sharing.invite")}
                     value={link}
                     onFocus={(e) => e.currentTarget.select()}

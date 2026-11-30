@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { EXPORT_SCHEMA_VERSION } from "@/db/schema";
 
+// The production CSP forbids eval; skip zod's JIT (and its eval probe, which logs a CSP violation).
+z.config({ jitless: true });
+
 const id = z.string().min(1).max(64);
 const ts = z.number().int().nonnegative();
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);

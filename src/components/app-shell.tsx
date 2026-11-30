@@ -12,7 +12,7 @@ import { Onboarding } from "@/features/onboarding";
 import { QuickLogSheet } from "@/features/feeding/quick-log";
 import { DueBanner, ReminderEngine } from "@/features/reminders/engine";
 import { PushSync } from "@/features/push/push-sync";
-import { SyncRunner } from "@/features/sync/runtime";
+import { SyncRunner } from "@/features/sync/sync-runner";
 import { VaccineReminderSync } from "@/features/vaccines/sync";
 import { I18nProvider, useT, type MessageKey } from "@/i18n";
 import { BRAND } from "@/lib/brand";
