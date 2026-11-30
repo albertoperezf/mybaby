@@ -1,8 +1,9 @@
 "use client";
 
-import { Archive, Download, HardDriveDownload, Lock, Pencil, Plus, Share2, ShieldCheck, Trash2, Upload } from "lucide-react";
+import clsx from "clsx";
+import { Archive, ChevronDown, Download, HardDriveDownload, Lock, Pencil, Plus, Share2, ShieldCheck, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useApp } from "@/components/app-context";
 import { Button, Card, PageTitle, Segmented, SectionTitle, Field, Switch, useToast } from "@/components/ui";
 import { BabyAvatar } from "@/components/baby-avatar";
@@ -22,6 +23,60 @@ import { formatDayTime, toDateInput } from "@/lib/time";
 
 const bytes = (n?: number) => (n === undefined ? "-" : n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
 
+/** Collapsible accordion card on mobile (< lg); always expanded regular card on desktop. */
+function MobileAccordionCard({
+  id,
+  title,
+  summary,
+  subtitle,
+  defaultOpen = false,
+  gapClass = "gap-4",
+  children,
+}: {
+  id?: string;
+  title: string;
+  summary?: string;
+  subtitle?: string;
+  defaultOpen?: boolean;
+  gapClass?: string;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <Card id={id} className="flex flex-col">
+      {/* Mobile accordion trigger */}
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="-m-4 flex min-h-14 items-center justify-between gap-3 rounded-[1.75rem] p-4 text-left lg:hidden"
+      >
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">{title}</h2>
+          {!open && summary && <p className="mt-0.5 truncate text-sm font-medium text-fg">{summary}</p>}
+        </div>
+        <ChevronDown
+          aria-hidden
+          className={clsx("size-5 shrink-0 text-muted transition-transform duration-200", open && "rotate-180")}
+        />
+      </button>
+
+      {/* Desktop always-visible heading */}
+      <div className="hidden lg:block">
+        <SectionTitle>{title}</SectionTitle>
+      </div>
+
+      {/* Single shared subtitle (e.g. Last backup) so it's visible collapsed on mobile and always on desktop without duplicating DOM */}
+      {subtitle && <p className="mt-2 text-sm text-muted lg:mt-0">{subtitle}</p>}
+
+      {/* Content: toggled on mobile, always shown on desktop */}
+      <div className={clsx(open ? "mt-4 flex flex-col" : "hidden lg:flex lg:flex-col", gapClass, "lg:mt-2")}>
+        {children}
+      </div>
+    </Card>
+  );
+}
+
 export default function SettingsPage() {
   const { settings, baby } = useApp();
   const t = useT();
@@ -35,8 +90,21 @@ export default function SettingsPage() {
   const [importMode, setImportMode] = useState<"merge" | "replace">("merge");
   const [importMsg, setImportMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [todayIso] = useState(() => toDateInput(Date.now()));
+  const [openBackupByDefault] = useState(() => typeof window !== "undefined" && window.location.hash === "#backup");
   const fileRef = useRef<HTMLInputElement>(null);
   const vitDVisible = shouldShowVitaminD(baby, todayIso);
+  const themeLabel =
+    settings.theme === "system"
+      ? t("settings.themeSystem")
+      : settings.theme === "light"
+        ? t("settings.themeLight")
+        : settings.theme === "dark"
+          ? t("settings.themeDark")
+          : t("settings.themeNight");
+  const prefSummary = `${settings.locale === "es" ? "Español" : "English"} · ${themeLabel} · ${settings.volumeUnit}`;
+  const backupSummary = settings.lastBackupAt
+    ? t("settings.lastBackup", { at: formatDayTime(settings.lastBackupAt, locale) })
+    : t("settings.neverBackedUp");
 
   useEffect(() => {
     void readStorageStatus().then(setStorage);
@@ -167,8 +235,7 @@ export default function SettingsPage() {
             </Button>
           </Card>
 
-          <Card className="flex flex-col gap-4">
-            <SectionTitle>{t("settings.preferences")}</SectionTitle>
+          <MobileAccordionCard title={t("settings.preferences")} summary={prefSummary} gapClass="gap-4">
             <Segmented
               label={t("settings.language")}
               value={settings.locale}
@@ -263,15 +330,17 @@ export default function SettingsPage() {
                 label={t("settings.showBreastPump")}
               />
             </div>
-          </Card>
+          </MobileAccordionCard>
         </div>
 
         <div className="flex flex-col gap-4">
-          <Card className="flex flex-col gap-3" id="backup">
-            <SectionTitle>{t("settings.backup")}</SectionTitle>
-            <p className="text-sm text-muted">
-              {settings.lastBackupAt ? t("settings.lastBackup", { at: formatDayTime(settings.lastBackupAt, locale) }) : t("settings.neverBackedUp")}
-            </p>
+          <MobileAccordionCard
+            id="backup"
+            title={t("settings.backup")}
+            defaultOpen={openBackupByDefault}
+            gapClass="gap-3"
+            subtitle={backupSummary}
+          >
             <Button variant="primary" onClick={exportJson}>
               <Download aria-hidden className="size-5" />
               {t("backup.exportJson")}
@@ -330,7 +399,7 @@ export default function SettingsPage() {
                 {importMsg.text}
               </p>
             )}
-          </Card>
+          </MobileAccordionCard>
 
           <Card className="flex flex-col gap-3">
             <SectionTitle>{t("settings.storage")}</SectionTitle>

@@ -9,6 +9,15 @@ async function onboard(page: Page, name = "Ada") {
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
 }
 
+async function openPreferences(page: Page) {
+  await page.getByRole("link", { name: "Settings" }).first().click();
+  await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+  const trigger = page.getByRole("button", { name: /Preferences/ });
+  if (await trigger.isVisible()) {
+    if ((await trigger.getAttribute("aria-expanded")) === "false") await trigger.click();
+  }
+}
+
 test.describe("feeding log", () => {
   test("one-tap preset, undo, and the 2-tap quick-add flow", async ({ page }) => {
     await onboard(page);
@@ -235,7 +244,7 @@ test.describe("personality", () => {
     await onboard(page);
     const html = page.locator("html");
     await expect(html).toHaveAttribute("data-theme", "light");
-    await page.getByRole("link", { name: "Settings" }).first().click();
+    await openPreferences(page);
     await page.getByRole("switch", { name: /Switch to the Night theme/ }).click();
     await expect(html).toHaveAttribute("data-theme", "night");
     await page.reload();
@@ -286,7 +295,7 @@ test.describe("light/dark toggle", () => {
     await expect(page.getByRole("heading", { name: "Ada", level: 1 })).toBeVisible();
     await expect(html).toHaveAttribute("data-theme", "dark");
 
-    await page.getByRole("link", { name: "Settings" }).first().click();
+    await openPreferences(page);
     await expect(page.getByRole("radio", { name: "Dark", exact: true })).toHaveAttribute("aria-checked", "true");
 
     await page.getByRole("button", { name: "Switch to light mode" }).click();
@@ -362,7 +371,7 @@ test.describe("vaccines", () => {
 
   test("vaccine record in Spanish", async ({ page }) => {
     await onboard(page);
-    await page.getByRole("link", { name: "Settings" }).first().click();
+    await openPreferences(page);
     await page.getByRole("radio", { name: "Español" }).click();
     await page.getByRole("link", { name: "Salud" }).first().click();
     await page.getByRole("link", { name: "Vacunas" }).first().click();
@@ -519,7 +528,7 @@ test.describe("milestones, blood group, and bottle-only preference", () => {
     await expect(page.getByRole("heading", { name: "Ada", level: 1 })).toBeVisible();
 
     // Disable breast & pump options in Settings
-    await page.getByRole("link", { name: "Settings" }).first().click();
+    await openPreferences(page);
     await expect(page.getByText("O+", { exact: true })).toBeVisible();
     await page.getByRole("switch", { name: "Show breastfeeding & pump options" }).click();
 
@@ -549,7 +558,7 @@ test.describe("milestones, blood group, and bottle-only preference", () => {
 test.describe("i18n and themes", () => {
   test("switches to Spanish", async ({ page }) => {
     await onboard(page);
-    await page.getByRole("link", { name: "Settings" }).first().click();
+    await openPreferences(page);
     await page.getByRole("radio", { name: "Español" }).click();
     await expect(page.getByRole("link", { name: "Inicio" }).first()).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "es");
@@ -559,7 +568,7 @@ test.describe("i18n and themes", () => {
     test(`no WCAG A/AA violations in ${theme} theme`, async ({ page }) => {
       await onboard(page);
       await page.getByRole("button", { name: "Log 3 oz" }).click();
-      await page.getByRole("link", { name: "Settings" }).first().click();
+      await openPreferences(page);
       await page.getByRole("radio", { name: theme, exact: true }).click();
 
       for (const link of ["Home", "Log", "Health", "Reminders", "Settings"]) {

@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Check, ChevronRight, Plus, SlidersHorizontal } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BottleIcon, DiaperIcon, bottleFillLevel } from "@/components/activity-icons";
 import { useApp } from "@/components/app-context";
@@ -117,18 +117,6 @@ export function QuickActions() {
           })}
         </div>
       </section>
-
-      <Button
-        variant="secondary"
-        className="hidden w-full justify-between rounded-2xl px-4 shadow-soft lg:inline-flex"
-        onClick={() => openQuickLog({ tab: "feed" })}
-      >
-        <span className="inline-flex items-center gap-2.5">
-          <SlidersHorizontal aria-hidden className="size-4 text-primary" />
-          {t("home.moreOptions")}
-        </span>
-        <ChevronRight aria-hidden className="size-5 text-muted" />
-      </Button>
     </div>
   );
 }

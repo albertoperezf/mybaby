@@ -4,7 +4,7 @@ import { FileText, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/components/app-context";
-import { Button, Card, PageTitle, Segmented, Switch, useToast } from "@/components/ui";
+import { Button, Card, PageTitle, SectionTitle, Segmented, Switch, useToast } from "@/components/ui";
 import { EmptyState, SproutIllustration } from "@/components/illustrations";
 import { HealthTabs } from "@/components/health-tabs";
 import { useMeasurements } from "@/db/hooks";
@@ -157,7 +157,8 @@ export default function GrowthPage() {
           <p className="text-xs text-muted">{t("growth.disclaimer")}</p>
         </Card>
 
-        <section aria-label={t("growth.history")} className="flex flex-col gap-3">
+        <section aria-label={t("growth.history")} className="mt-2 flex flex-col gap-3 xl:mt-0">
+          <SectionTitle>{t("growth.history")}</SectionTitle>
           {measurements && list.length === 0 && (
             <Card>
               <EmptyState art={<SproutIllustration />} text={t("growth.empty")} />
