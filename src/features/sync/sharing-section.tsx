@@ -9,6 +9,7 @@ import type { Baby, ID, Share } from "@/db/types";
 import { useLocale, useT } from "@/i18n";
 import { formatDayTime } from "@/lib/time";
 import { httpTransport } from "./api";
+import { JoinByLink } from "./join-by-link";
 import { inviteUrl, sync } from "./runtime";
 
 export const useShares = () => useLiveQuery(() => db.shares.toArray(), []);
@@ -131,6 +132,9 @@ export function SharingSection() {
           <ShareRow key={b.id} baby={b} share={byBaby.get(b.id)} enabled={enabled} />
         ))}
       </ul>
+      <div className="border-t border-line pt-4">
+        <JoinByLink />
+      </div>
     </>
   );
 }

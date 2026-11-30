@@ -9,6 +9,7 @@ import type { SettingsValues } from "@/db/types";
 import { BabyForm } from "@/features/babies/baby-form";
 import { DecryptBackupSheet } from "@/features/backup/backup-sheets";
 import { isEncryptedBackupText } from "@/features/backup/crypto";
+import { JoinByLink } from "@/features/sync/join-by-link";
 import { useT } from "@/i18n";
 import { requestPersistence } from "@/lib/pwa";
 import { trackFeature } from "@/lib/telemetry";
@@ -108,6 +109,10 @@ export function Onboarding({ settings }: { settings: SettingsValues }) {
             trackFeature("onboarding_complete");
           }}
         />
+      </Card>
+
+      <Card>
+        <JoinByLink />
       </Card>
 
       <div className="flex flex-col items-center gap-2 pb-6">

@@ -30,6 +30,14 @@ export function newSecret(): string {
 
 export const isValidSecret = (s: string) => /^[A-Za-z0-9_-]{43}$/.test(s);
 
+/** Accepts a full invite link, its "#s=…" part, or the bare secret. */
+export function secretFromInvite(text: string): string | null {
+  const input = text.trim();
+  if (isValidSecret(input)) return input;
+  const found = /[#&?]s=([A-Za-z0-9_-]{43})(?![A-Za-z0-9_-])/.exec(input);
+  return found ? found[1] : null;
+}
+
 export async function deriveKeys(secret: string): Promise<SyncKeys> {
   const base = await crypto.subtle.importKey("raw", fromB64Url(secret), "HKDF", false, ["deriveBits", "deriveKey"]);
   const info = (label: string) => new TextEncoder().encode(label);

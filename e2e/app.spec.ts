@@ -609,6 +609,28 @@ test.describe("i18n and themes", () => {
 test.describe("sharing between two parents", () => {
   test.use({ colorScheme: "light" });
 
+  test("an app with its own empty storage (installed PWA) can join by pasting the link", async ({ page, browser, baseURL }) => {
+    await onboard(page);
+    await page.getByRole("link", { name: "Settings" }).first().click();
+    await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+    const trigger = page.getByRole("button", { name: /Share with your partner/ });
+    if ((await trigger.isVisible()) && (await trigger.getAttribute("aria-expanded")) === "false") await trigger.click();
+    await page.getByRole("button", { name: "Share Ada" }).click();
+    await page.getByRole("button", { name: "Invite link" }).click();
+    const link = await page.getByRole("textbox", { name: "Invite link" }).inputValue();
+
+    const fresh = await browser.newContext({ baseURL });
+    const installed = await fresh.newPage();
+    await installed.goto("/app");
+    await installed.getByLabel("Link from your partner").fill(link);
+    await installed.getByRole("button", { name: "Join with link" }).click();
+    await expect(installed.getByRole("heading", { name: "Join Ada's log" })).toBeVisible();
+    await installed.getByRole("checkbox", { name: "I understand" }).check();
+    await installed.getByRole("button", { name: "Join and sync" }).click();
+    await expect(installed.getByRole("heading", { name: "Ada", level: 1 })).toBeVisible();
+    await fresh.close();
+  });
+
   test("partner joins with the invite link, entries sync both ways, and sharing can be stopped", async ({ page, browser, baseURL }) => {
     await onboard(page);
     await page.getByRole("link", { name: "Settings" }).first().click();

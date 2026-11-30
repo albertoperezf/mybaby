@@ -624,4 +624,9 @@ export const en = {
   "join.offline": "Couldn't reach the server. Check your connection and try again.",
   "join.already": "You already share {name} on this device.",
   "join.open": "Open the app",
+  "join.pasteTitle": "Have an invite link?",
+  "join.pasteHint": "Opened the link in your browser, or installed the app and it's empty? Paste the link here to join inside this app.",
+  "join.pasteLabel": "Link from your partner",
+  "join.pasteCta": "Join with link",
+  "join.pasteInvalid": "That doesn't look like an invite link.",
 };

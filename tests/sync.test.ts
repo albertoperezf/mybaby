@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AppDB } from "@/db/schema";
 import type { Baby, Diaper, Feeding } from "@/db/types";
 import { SyncHttpError, type Transport } from "@/features/sync/api";
-import { decryptPayload, deriveKeys, encryptPayload, isValidSecret, newSecret, rowKey } from "@/features/sync/crypto";
+import { decryptPayload, deriveKeys, encryptPayload, isValidSecret, newSecret, rowKey, secretFromInvite } from "@/features/sync/crypto";
 import { createSyncEngine } from "@/features/sync/engine";
 import { hashToken, MemorySyncStore } from "@/server/sync-store";
 
@@ -60,6 +60,17 @@ function pair() {
 }
 
 describe("sync crypto", () => {
+  it("extracts the secret from a pasted invite link, fragment or bare secret", () => {
+    const s = newSecret();
+    expect(secretFromInvite(`https://example.com/join#s=${s}`)).toBe(s);
+    expect(secretFromInvite(`  https://example.com/join#s=${s}\n`)).toBe(s);
+    expect(secretFromInvite(`#s=${s}`)).toBe(s);
+    expect(secretFromInvite(s)).toBe(s);
+    expect(secretFromInvite("https://example.com/join#s=short")).toBeNull();
+    expect(secretFromInvite(`https://example.com/join#s=${s}extra`)).toBeNull();
+    expect(secretFromInvite("hello")).toBeNull();
+  });
+
   it("round-trips, binds ciphertext to its row key, and rejects other secrets", async () => {
     const keys = await deriveKeys(newSecret());
     const k = await rowKey(keys, "feedings", "X");

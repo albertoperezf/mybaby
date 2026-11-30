@@ -626,4 +626,9 @@ export const es: Record<keyof typeof en, string> = {
   "join.offline": "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.",
   "join.already": "Ya compartes a {name} en este dispositivo.",
   "join.open": "Abrir la app",
+  "join.pasteTitle": "¿Tienes un enlace de invitación?",
+  "join.pasteHint": "¿Abriste el enlace en el navegador, o instalaste la app y está vacía? Pega aquí el enlace para unirte dentro de esta app.",
+  "join.pasteLabel": "Enlace de tu pareja",
+  "join.pasteCta": "Unirme con el enlace",
+  "join.pasteInvalid": "Eso no parece un enlace de invitación.",
 };
