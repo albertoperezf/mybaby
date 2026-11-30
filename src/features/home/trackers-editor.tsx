@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useApp } from "@/components/app-context";
 import { Segmented, Sheet, Switch } from "@/components/ui";
 import { setSetting } from "@/db/settings";
@@ -18,35 +19,55 @@ export function TrackersEditor() {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-muted">{t("tracker.customizeHint")}</p>
-      {HOME_TRACKERS.map((id: HomeTracker) => (
-        <div key={id} className="flex items-center justify-between gap-3 rounded-2xl bg-surface2 p-3">
-          <p className="text-sm font-semibold">{t(`tracker.${id}`)}</p>
-          <Switch
-            checked={active.includes(id)}
-            onChange={(on) => void setSetting("homeTrackers", toggleTracker(active, id, on))}
-            label={t(`tracker.${id}`)}
-          />
-        </div>
-      ))}
-      {active.includes("diaper") && (
-        <Segmented
-          label={t("tracker.diaperEvery")}
-          value={settings.diaperIntervalMin}
-          onChange={(v) => void setSetting("diaperIntervalMin", v)}
-          options={DIAPER_INTERVALS.map((m) => ({ value: m as number, label: hours(m) }))}
-        />
-      )}
-      {active.includes("nap") && (
-        <>
-          <Segmented
-            label={t("tracker.napWindow")}
-            value={settings.napWindowMin}
-            onChange={(v) => void setSetting("napWindowMin", v)}
-            options={NAP_WINDOWS.map((m) => ({ value: m as number, label: m === 0 ? t("tracker.auto") : hours(m) }))}
-          />
-          <p className="text-xs text-muted">{t("tracker.napAutoHint")}</p>
-        </>
-      )}
+      {HOME_TRACKERS.map((id: HomeTracker) => {
+        const on = active.includes(id);
+        return (
+          <div key={id} className="flex flex-col gap-3 rounded-2xl bg-surface2 p-3">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm font-semibold">{t(`tracker.${id}`)}</p>
+              <Switch
+                checked={on}
+                disabled={on && active.length === 1}
+                onChange={(next) => void setSetting("homeTrackers", toggleTracker(active, id, next))}
+                label={t(`tracker.${id}`)}
+              />
+            </div>
+            {on && id === "diaper" && (
+              <Option label={t("tracker.diaperEvery")}>
+                <Segmented
+                  className="!bg-surface"
+                  label={t("tracker.diaperEvery")}
+                  value={settings.diaperIntervalMin}
+                  onChange={(v) => void setSetting("diaperIntervalMin", v)}
+                  options={DIAPER_INTERVALS.map((m) => ({ value: m as number, label: hours(m) }))}
+                />
+              </Option>
+            )}
+            {on && id === "nap" && (
+              <Option label={t("tracker.napWindow")} hint={t("tracker.napAutoHint")}>
+                <Segmented
+                  className="!bg-surface"
+                  label={t("tracker.napWindow")}
+                  value={settings.napWindowMin}
+                  onChange={(v) => void setSetting("napWindowMin", v)}
+                  options={NAP_WINDOWS.map((m) => ({ value: m as number, label: m === 0 ? t("tracker.auto") : hours(m) }))}
+                />
+              </Option>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A setting that belongs to the tracker card it sits in. */
+function Option({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1.5 border-t border-line pt-3">
+      <p className="text-xs font-semibold text-muted">{label}</p>
+      {children}
+      {hint && <p className="text-xs text-muted">{hint}</p>}
     </div>
   );
 }

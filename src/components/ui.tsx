@@ -125,23 +125,25 @@ export function Segmented<T extends string | number>({ label, value, options, on
   );
 }
 
-export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+export function Switch({ checked, onChange, label, disabled = false }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
       aria-label={label}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
       className={clsx(
         "relative h-8 w-14 shrink-0 rounded-full border border-line transition before:absolute before:-inset-x-1 before:-inset-y-1.5 before:content-['']",
-        checked ? "bg-primary" : "bg-surface2",
+        disabled ? "cursor-not-allowed bg-line" : checked ? "bg-primary" : "bg-surface2",
       )}
     >
       <span
         className={clsx(
           "absolute top-0.5 h-6 w-6 rounded-full bg-fg transition-all",
           checked ? "left-[1.7rem] bg-primary-fg" : "left-0.5",
+          disabled && "opacity-60",
         )}
       />
     </button>

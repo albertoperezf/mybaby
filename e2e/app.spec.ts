@@ -605,8 +605,8 @@ test.describe("home trackers", () => {
     // The last tracker cannot be turned off.
     await page.getByRole("button", { name: "Customize trackers" }).click();
     await sheet.getByRole("switch", { name: "Diaper" }).click();
-    await sheet.getByRole("switch", { name: "Feed" }).click();
     await expect(sheet.getByRole("switch", { name: "Feed" })).toBeChecked();
+    await expect(sheet.getByRole("switch", { name: "Feed" })).toBeDisabled();
     await sheet.getByRole("button", { name: "Close" }).click();
     await expect(page.getByRole("img", { name: /Last diaper change/ })).toHaveCount(0);
     await expect(feed).toBeVisible();
