@@ -16,6 +16,7 @@ import { BabySheet } from "@/features/babies/baby-form";
 import { DecryptBackupSheet, ExportBackupSheet } from "@/features/backup/backup-sheets";
 import { isEncryptedBackupText } from "@/features/backup/crypto";
 import { SharingSection, useShares } from "@/features/sync/sharing-section";
+import { TrackersEditor } from "@/features/home/trackers-editor";
 import { rebaseForBaby } from "@/features/vaccines/repo";
 import { shouldShowVitaminD } from "@/features/vitamind/logic";
 import { useLocale, useT } from "@/i18n";
@@ -361,6 +362,10 @@ export default function SettingsPage() {
                 onChange={(v) => void setSetting("showBreastPump", v)}
                 label={t("settings.showBreastPump")}
               />
+            </div>
+            <div className="flex flex-col gap-2">
+              <h3 className="text-sm font-semibold">{t("tracker.customizeTitle")}</h3>
+              <TrackersEditor />
             </div>
           </MobileAccordionCard>
         </div>

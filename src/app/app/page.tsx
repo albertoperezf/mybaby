@@ -1,6 +1,6 @@
 "use client";
 
-import { Hero } from "@/features/feeding/hero";
+import { Hero } from "@/features/home/hero";
 import { QuickActions } from "@/features/feeding/quick-actions";
 import { StatTiles } from "@/features/feeding/stat-tiles";
 import { TodayTimeline } from "@/features/feeding/timeline";

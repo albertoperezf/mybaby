@@ -62,6 +62,32 @@ export function useLastFeeding(babyId: ID | null | undefined): Feeding | null | 
   }, [babyId]);
 }
 
+export function useLastDiaper(babyId: ID | null | undefined): Diaper | null | undefined {
+  return useLiveQuery(async () => {
+    if (!babyId) return null;
+    const last = await db.diapers
+      .where("[babyId+at]")
+      .between([babyId, Dexie.minKey], [babyId, Dexie.maxKey])
+      .filter((d) => !d.deletedAt)
+      .last();
+    return last ?? null;
+  }, [babyId]);
+}
+
+/** Most recent finished sleep (its end is when the baby woke up). */
+export function useLastSleepEnd(babyId: ID | null | undefined): (Sleep & { endedAt: number }) | null | undefined {
+  return useLiveQuery(async () => {
+    if (!babyId) return null;
+    const last = await db.sleeps
+      .where("[babyId+startedAt]")
+      .between([babyId, Dexie.minKey], [babyId, Dexie.maxKey])
+      .reverse()
+      .filter((s) => !s.deletedAt && s.endedAt !== undefined)
+      .first();
+    return last ? (last as Sleep & { endedAt: number }) : null;
+  }, [babyId]);
+}
+
 /** Most recent bottle amount, used for the "last used" quick-add preset. */
 export function useLastAmount(babyId: ID | null | undefined): { amountMl: number } | null | undefined {
   return useLiveQuery(async () => {

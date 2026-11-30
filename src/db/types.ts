@@ -168,6 +168,7 @@ export interface QuietHours {
 
 export type ThemeSetting = "system" | "light" | "dark" | "night";
 export type Locale = "en" | "es";
+export type HomeTracker = "feed" | "diaper" | "nap";
 
 export interface SettingsValues {
   deviceId: string;
@@ -187,6 +188,11 @@ export interface SettingsValues {
   nightAuto: boolean;
   vaccineReminders: boolean;
   showBreastPump: boolean;
+  /** Timers shown in the Home hero (1 to 3, per device). */
+  homeTrackers: HomeTracker[];
+  diaperIntervalMin: number;
+  /** Awake window before the next nap, in minutes; 0 = typical window for the baby's age. */
+  napWindowMin: number;
 }
 
 export type SettingKey = keyof SettingsValues;

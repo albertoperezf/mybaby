@@ -556,6 +556,63 @@ test.describe("milestones, blood group, and bottle-only preference", () => {
   });
 });
 
+test.describe("home trackers", () => {
+  test.use({ colorScheme: "light" });
+
+  test("pick one to three trackers; the hero adapts and each tracks its own entries", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await onboard(page);
+    await page.getByRole("button", { name: "Log 3 oz" }).click();
+    await expect(page.getByRole("img", { name: /Last fed/ })).toBeVisible();
+    await expect(page.getByRole("img", { name: /Last diaper change|Awake for|Sleeping for/ })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Customize trackers" }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByRole("switch", { name: "Diaper" }).click();
+    await sheet.getByRole("switch", { name: "Nap" }).click();
+    await sheet.getByRole("button", { name: "Close" }).click();
+
+    await page.getByRole("button", { name: "Wet", exact: true }).click();
+    await page.getByRole("button", { name: "Sleep", exact: true }).click();
+    const feed = page.getByRole("img", { name: /Last fed/ });
+    const diaper = page.getByRole("img", { name: /Last diaper change/ });
+    const nap = page.getByRole("img", { name: /Sleeping for/ });
+    await expect(diaper).toBeVisible();
+    await expect(nap).toBeVisible();
+
+    // Three trackers share one row, side by side, inside the phone width.
+    const three = await Promise.all([feed, diaper, nap].map((r) => r.boundingBox()));
+    const [a, b, c] = three.map((box) => box!);
+    expect(Math.abs(a.y - b.y)).toBeLessThan(2);
+    expect(Math.abs(b.y - c.y)).toBeLessThan(2);
+    expect(a.x + a.width).toBeLessThanOrEqual(b.x);
+    expect(b.x + b.width).toBeLessThanOrEqual(c.x);
+    expect(c.x + c.width).toBeLessThanOrEqual(360);
+    expect(a.width).toBeGreaterThanOrEqual(80);
+
+    // Waking up flips the nap tracker to awake time.
+    await page.getByRole("button", { name: "Wake up" }).click();
+    await expect(page.getByRole("img", { name: /Awake for/ })).toBeVisible();
+
+    // Two trackers get larger rings.
+    await page.getByRole("button", { name: "Customize trackers" }).click();
+    await sheet.getByRole("switch", { name: "Nap" }).click();
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(page.getByRole("img", { name: /Awake for/ })).toHaveCount(0);
+    const two = (await feed.boundingBox())!;
+    expect(two.width).toBeGreaterThan(a.width);
+
+    // The last tracker cannot be turned off.
+    await page.getByRole("button", { name: "Customize trackers" }).click();
+    await sheet.getByRole("switch", { name: "Diaper" }).click();
+    await sheet.getByRole("switch", { name: "Feed" }).click();
+    await expect(sheet.getByRole("switch", { name: "Feed" })).toBeChecked();
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(page.getByRole("img", { name: /Last diaper change/ })).toHaveCount(0);
+    await expect(feed).toBeVisible();
+  });
+});
+
 test.describe("i18n and themes", () => {
   test("switches to Spanish", async ({ page }) => {
     await onboard(page);
@@ -572,6 +629,20 @@ test.describe("i18n and themes", () => {
       await openPreferences(page);
       await page.getByRole("radio", { name: theme, exact: true }).click();
 
+      // Home with all three trackers: asleep, then awake.
+      await page.getByRole("link", { name: "Home", exact: true }).first().click();
+      await page.getByRole("button", { name: "Customize trackers" }).click();
+      await page.getByRole("switch", { name: "Diaper" }).click();
+      await page.getByRole("switch", { name: "Nap" }).click();
+      await page.getByRole("button", { name: "Close" }).click();
+      await page.getByRole("button", { name: "Wet", exact: true }).click();
+      await page.getByRole("button", { name: "Sleep", exact: true }).click();
+      await expect(page.getByRole("img", { name: /Sleeping for/ })).toBeVisible();
+      await page.waitForTimeout(300);
+      const trackerResults = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+      expect(trackerResults.violations.map((v) => `trackers asleep: ${v.id} (${v.nodes[0]?.target})`)).toEqual([]);
+      await page.getByRole("button", { name: "Wake up" }).click();
+      await expect(page.getByRole("img", { name: /Awake for/ })).toBeVisible();
       for (const link of ["Home", "Log", "Health", "Reminders", "Settings"]) {
         await page.getByRole("link", { name: link, exact: true }).first().click();
         await page.waitForTimeout(300);
