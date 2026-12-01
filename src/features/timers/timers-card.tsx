@@ -59,9 +59,11 @@ export function TimersCard() {
   const breastTimes = breast ? breastElapsed(breast, now) : null;
   const pumpSec = pump ? pumpElapsed(pump, now) : 0;
   const showBreastPump = settings.showBreastPump;
-  const showBreastBtn = showBreastPump && !breast;
-  const showPumpBtn = showBreastPump && !pump;
-  const idleCount = (!activeSleep ? 1 : 0) + (showBreastBtn ? 1 : 0) + (showPumpBtn ? 1 : 0);
+  const showTimers = settings.showTimers;
+  const showSleepBtn = showTimers && !activeSleep;
+  const showBreastBtn = showTimers && showBreastPump && !breast;
+  const showPumpBtn = showTimers && showBreastPump && !pump;
+  const idleCount = (showSleepBtn ? 1 : 0) + (showBreastBtn ? 1 : 0) + (showPumpBtn ? 1 : 0);
 
   async function handleStartSleep() {
     await startSleep(baby.id, Date.now());
@@ -124,6 +126,8 @@ export function TimersCard() {
       milk: "breastmilk",
     });
   }
+
+  if (!showTimers && !activeSleep && !breast && !pump) return null;
 
   return (
     <section aria-label={t("timer.section")} className="@container flex flex-col gap-3">
@@ -312,7 +316,7 @@ export function TimersCard() {
             idleCount === 3 ? "grid-cols-3" : idleCount === 2 ? "grid-cols-2" : "grid-cols-1",
           )}
         >
-          {!activeSleep && (
+          {showSleepBtn && (
             <Button
               variant="sleep"
               size="lg"

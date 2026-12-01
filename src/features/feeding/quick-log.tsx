@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { BottleIcon, DiaperIcon, bottleFillLevel } from "@/components/activity-icons";
 import { useApp } from "@/components/app-context";
-import { Button, Field, Segmented, Sheet, Switch, inputClass } from "@/components/ui";
+import { Button, Expand, Field, Segmented, Sheet, Switch, inputClass } from "@/components/ui";
 import { db } from "@/db/schema";
 import { useLastBreastSide, useRecentAmounts, useSolids } from "@/db/hooks";
 import { updateDiaper, updateFeeding, updateSleep } from "@/db/repo";
@@ -489,7 +489,7 @@ function QuickLogForm({
                 {showMore ? <ChevronUp aria-hidden className="size-4 text-muted" /> : <ChevronDown aria-hidden className="size-4 text-muted" />}
               </button>
               {showMore && (
-                <div className="flex flex-col gap-3">
+                <Expand className="flex flex-col gap-3">
                   <Segmented
                     label={t("quick.milkType")}
                     value={milk}
@@ -503,7 +503,7 @@ function QuickLogForm({
                   <Field label={t("common.note")}>
                     {(id) => <input id={id} className={inputClass} value={note} maxLength={280} onChange={(e) => setNote(e.target.value)} />}
                   </Field>
-                </div>
+                </Expand>
               )}
 
               <Button
@@ -625,7 +625,7 @@ function QuickLogForm({
             {showDiaperMore ? <ChevronUp aria-hidden className="size-4 text-muted" /> : <ChevronDown aria-hidden className="size-4 text-muted" />}
           </button>
           {showDiaperMore && (
-            <div className="flex flex-col gap-3">
+            <Expand className="flex flex-col gap-3">
               {(!editing || stool) && (
                 <>
                   <p className="text-xs text-muted">{t("diaper.stoolHint")}</p>
@@ -647,7 +647,7 @@ function QuickLogForm({
                 <p className="text-sm font-semibold">{t("diaper.rash")}</p>
                 <Switch checked={rash} onChange={setRash} label={t("diaper.rash")} />
               </div>
-            </div>
+            </Expand>
           )}
           <Field label={t("common.note")}>
             {(id) => <input id={id} className={inputClass} value={note} maxLength={280} onChange={(e) => setNote(e.target.value)} />}

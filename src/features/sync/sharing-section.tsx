@@ -2,7 +2,7 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useState } from "react";
-import { Button, useToast } from "@/components/ui";
+import { Button, Expand, useToast } from "@/components/ui";
 import { useBabies } from "@/db/hooks";
 import { db } from "@/db/schema";
 import type { Baby, ID, Share } from "@/db/types";
@@ -70,7 +70,7 @@ function ShareRow({ baby, share, enabled }: { baby: Baby; share?: Share; enabled
                 </Button>
               </div>
               {showLink && (
-                <div className="flex flex-col gap-2">
+                <Expand className="flex flex-col gap-2">
                   <input
                     readOnly
                     name="invite-url"
@@ -97,7 +97,7 @@ function ShareRow({ baby, share, enabled }: { baby: Baby; share?: Share; enabled
                       <Button onClick={() => navigator.share({ title: baby.name, url: link }).catch(() => undefined)}>{t("sharing.send")}</Button>
                     )}
                   </div>
-                </div>
+                </Expand>
               )}
             </>
           )}

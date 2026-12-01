@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { Bell, Check, ChevronDown, ChevronUp, EyeOff, Sun } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { useApp } from "@/components/app-context";
-import { Button, Card, Switch, useToast } from "@/components/ui";
+import { Button, Card, Expand, Switch, useToast } from "@/components/ui";
 import { useLatestMedication, useReminders } from "@/db/hooks";
 import { addMedication, softDelete, updateBaby } from "@/db/repo";
 import type { Medication } from "@/db/types";
@@ -189,7 +189,11 @@ export function VitaminDCard({ medications, now }: { medications: Medication[]; 
         </div>
       </div>
 
-      {showWhy && <p className="rounded-2xl bg-surface2 p-3 text-xs leading-relaxed text-muted">{t("vitD.whyBody")}</p>}
+      {showWhy && (
+        <Expand>
+          <p className="rounded-2xl bg-surface2 p-3 text-xs leading-relaxed text-muted">{t("vitD.whyBody")}</p>
+        </Expand>
+      )}
     </Card>
   );
 }

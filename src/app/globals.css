@@ -283,11 +283,36 @@ dialog.sheet::backdrop {
   animation: drift 5s ease-in-out infinite;
 }
 
+/* Accordion content grows from zero height. Needs exactly one child; overflow is clipped only while it grows. */
+@keyframes expand {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+@keyframes expand-clip {
+  from,
+  to {
+    overflow: hidden;
+  }
+}
+.animate-expand {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: expand 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.animate-expand > * {
+  min-height: 0;
+  animation: expand-clip 280ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   dialog.sheet[open],
   .animate-pop,
   .animate-rise,
-  .animate-drift {
+  .animate-drift,
+  .animate-expand,
+  .animate-expand > * {
     animation: none;
   }
   * {

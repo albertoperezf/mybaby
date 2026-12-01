@@ -4,7 +4,7 @@ import { ChevronDown, FileText, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/components/app-context";
-import { Button, Card, PageTitle, SectionTitle, Segmented, Switch, useToast } from "@/components/ui";
+import { Button, Card, Expand, PageTitle, SectionTitle, Segmented, Switch, useToast } from "@/components/ui";
 import { EmptyState, SproutIllustration } from "@/components/illustrations";
 import { HealthTabs } from "@/components/health-tabs";
 import { useMeasurements } from "@/db/hooks";
@@ -151,7 +151,7 @@ export default function GrowthPage() {
                 {t("growth.showTable")}
                 <ChevronDown aria-hidden className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" />
               </summary>
-              <div className="-mx-1 overflow-x-auto pb-3">
+              <Expand className="-mx-1 overflow-x-auto pb-3">
                 <table className="w-full text-left text-sm tabular-nums">
                   <caption className="sr-only">{t("growth.tableCaption", { measure: indicatorLabel(indicator) })}</caption>
                   <thead>
@@ -173,7 +173,7 @@ export default function GrowthPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </Expand>
             </details>
           )}
           <Segmented

@@ -217,39 +217,41 @@ export default function LogPage() {
           {(filtering || jump) && <span className="rounded-full bg-primary px-2.5 py-0.5 text-xs font-extrabold text-primary-fg">{t("log.filterOn")}</span>}
         </button>
         {panelOpen && (
-          <div className="flex flex-col gap-3">
-            <Field label={t("log.search")}>
-              {(id) => (
-                <input id={id} type="search" className={inputClass} value={query} maxLength={80} placeholder={t("log.searchPlaceholder")} onChange={(e) => setQuery(e.target.value)} />
-              )}
-            </Field>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Field label={t("log.show")}>
+          <div className="animate-expand">
+            <div className="flex flex-col gap-3">
+              <Field label={t("log.search")}>
                 {(id) => (
-                  <select id={id} className={inputClass} value={filter} onChange={(e) => setFilter(e.target.value as LogFilter)}>
-                    <option value="all">{t("log.filter.all")}</option>
-                    <option value="feed">{t("log.filter.feed")}</option>
-                    <option value="diaper">{t("log.filter.diaper")}</option>
-                    <option value="sleep">{t("log.filter.sleep")}</option>
-                    <option value="med">{t("log.filter.med")}</option>
-                  </select>
+                  <input id={id} type="search" className={inputClass} value={query} maxLength={80} placeholder={t("log.searchPlaceholder")} onChange={(e) => setQuery(e.target.value)} />
                 )}
               </Field>
-              <Field label={t("log.jump")}>
-                {(id) => <input id={id} type="date" className={inputClass} value={jump} max={toDateInput(now)} onChange={(e) => goToDate(e.target.value)} />}
-              </Field>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Field label={t("log.show")}>
+                  {(id) => (
+                    <select id={id} className={inputClass} value={filter} onChange={(e) => setFilter(e.target.value as LogFilter)}>
+                      <option value="all">{t("log.filter.all")}</option>
+                      <option value="feed">{t("log.filter.feed")}</option>
+                      <option value="diaper">{t("log.filter.diaper")}</option>
+                      <option value="sleep">{t("log.filter.sleep")}</option>
+                      <option value="med">{t("log.filter.med")}</option>
+                    </select>
+                  )}
+                </Field>
+                <Field label={t("log.jump")}>
+                  {(id) => <input id={id} type="date" className={inputClass} value={jump} max={toDateInput(now)} onChange={(e) => goToDate(e.target.value)} />}
+                </Field>
+              </div>
+              {(filtering || jump) && (
+                <Button
+                  onClick={() => {
+                    setFilter("all");
+                    setQuery("");
+                    setJump("");
+                  }}
+                >
+                  {t("log.clear")}
+                </Button>
+              )}
             </div>
-            {(filtering || jump) && (
-              <Button
-                onClick={() => {
-                  setFilter("all");
-                  setQuery("");
-                  setJump("");
-                }}
-              >
-                {t("log.clear")}
-              </Button>
-            )}
           </div>
         )}
         {jumpMissing && <p className="text-sm font-semibold">{t("log.noEntriesOn")}</p>}

@@ -590,6 +590,47 @@ test.describe("milestones, blood group, and bottle-only preference", () => {
 test.describe("home trackers", () => {
   test.use({ colorScheme: "light" });
 
+  test("timers can be hidden from Home; a running timer still shows until it's stopped", async ({ page }) => {
+    await onboard(page);
+    const timers = page.getByRole("region", { name: "Timers" });
+    await expect(timers.getByRole("button", { name: "Breast", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Sleep", exact: true }).click();
+    await expect(timers.getByText("Sleeping")).toBeVisible();
+
+    await openPreferences(page);
+    await expect(page.getByText("Turn off for bottle-only feeding to hide breast and pump timers and log tabs.")).toBeVisible();
+    await page.getByRole("switch", { name: "Show timers on Home" }).click();
+    await expect(page.getByText("Turn off for bottle-only feeding to hide breast and pump in Quick log.")).toBeVisible();
+
+    await page.getByRole("link", { name: "Home" }).first().click();
+    await expect(timers.getByText("Sleeping")).toBeVisible();
+    await expect(timers.getByRole("button", { name: "Breast", exact: true })).toHaveCount(0);
+    await expect(timers.getByRole("button", { name: "Pump", exact: true })).toHaveCount(0);
+    await timers.getByRole("button", { name: "Wake up" }).click();
+    await expect(timers).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Sleep", exact: true })).toHaveCount(0);
+
+    // Quick log still offers every feeding type and sleep.
+    await page.getByRole("button", { name: "Quick log" }).click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByRole("radio", { name: "Sleep", exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await page.reload();
+    await expect(page.getByRole("region", { name: "At a glance" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Timers" })).toHaveCount(0);
+  });
+
+  test("accordions grow open smoothly", async ({ page }) => {
+    await onboard(page);
+    await page.getByRole("link", { name: "Log", exact: true }).first().click();
+    await page.getByRole("button", { name: /Search & filter/ }).click();
+    const panel = page.locator(".animate-expand").first();
+    await expect(panel).toBeVisible();
+    expect(await panel.evaluate((el) => getComputedStyle(el).animationName)).toBe("expand");
+    await expect(page.getByLabel("Search")).toBeVisible();
+  });
+
   test("pick one to three trackers; the hero adapts and each tracks its own entries", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await onboard(page);
@@ -962,6 +1003,8 @@ test.describe("i18n and themes", () => {
 
   for (const theme of ["Light", "Dark", "Night"]) {
     test(`no WCAG A/AA violations in ${theme} theme`, async ({ page }) => {
+      // Walks most of the app; needs headroom when the whole suite runs in parallel.
+      test.setTimeout(90_000);
       await onboard(page);
       await page.getByRole("button", { name: "Log 3 oz" }).click();
       await openPreferences(page);
@@ -1007,7 +1050,11 @@ test.describe("i18n and themes", () => {
       for (const link of ["Home", "Log", "Health", "Reminders", "Settings"]) {
         await page.getByRole("link", { name: link, exact: true }).first().click();
         await page.waitForTimeout(300);
-        if (link === "Log") await page.getByRole("button", { name: /Search & filter/ }).click();
+        if (link === "Log") {
+          await page.getByRole("button", { name: /Search & filter/ }).click();
+          // Let the panel finish fading in; mid-fade text would fail the contrast check.
+          await page.locator(".animate-expand").first().evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+        }
         const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
         expect(results.violations.map((v) => `${link}: ${v.id} (${v.nodes[0]?.target})`)).toEqual([]);
       }

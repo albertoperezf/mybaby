@@ -54,7 +54,7 @@ export async function buildBackup(opts: BackupOptions = {}): Promise<BackupFile>
 
   const settings = includeSettings
     ? await (async () => {
-        const [locale, theme, volumeUnit, measureUnit, defaultIntervalMin, quietHours, dayStartHour, showBreastPump] = await Promise.all([
+        const [locale, theme, volumeUnit, measureUnit, defaultIntervalMin, quietHours, dayStartHour, showBreastPump, showTimers] = await Promise.all([
           getSetting("locale"),
           getSetting("theme"),
           getSetting("volumeUnit"),
@@ -63,8 +63,9 @@ export async function buildBackup(opts: BackupOptions = {}): Promise<BackupFile>
           getSetting("quietHours"),
           getSetting("dayStartHour"),
           getSetting("showBreastPump"),
+          getSetting("showTimers"),
         ]);
-        return { locale, theme, volumeUnit, measureUnit, defaultIntervalMin, quietHours, dayStartHour, showBreastPump };
+        return { locale, theme, volumeUnit, measureUnit, defaultIntervalMin, quietHours, dayStartHour, showBreastPump, showTimers };
       })()
     : undefined;
 

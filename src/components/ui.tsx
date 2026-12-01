@@ -57,6 +57,15 @@ export function Button({ variant = "secondary", size = "md", className, type = "
 
 // ---- Layout bits -----------------------------------------------------------
 
+/** Accordion content that grows open instead of popping in. */
+export function Expand({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <div className="animate-expand">
+      <div className={className}>{children}</div>
+    </div>
+  );
+}
+
 export function Card({ className, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={clsx("rounded-[1.75rem] border border-line bg-surface p-4 shadow-soft sm:p-5", className)} {...rest} />;
 }

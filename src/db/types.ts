@@ -202,6 +202,8 @@ export interface SettingsValues {
   nightAuto: boolean;
   vaccineReminders: boolean;
   showBreastPump: boolean;
+  /** The Timers card on Home; a running timer still shows so it can be stopped. */
+  showTimers: boolean;
   /** Timers shown in the Home hero (1 to 3, per device). */
   homeTrackers: HomeTracker[];
   heroLayout: HeroLayout;

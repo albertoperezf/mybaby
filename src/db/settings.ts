@@ -39,6 +39,7 @@ export function defaultSettings(): SettingsValues {
     nightAuto: false,
     vaccineReminders: false,
     showBreastPump: true,
+    showTimers: true,
     homeTrackers: ["feed"],
     heroLayout: "rings",
     diaperIntervalMin: 180,

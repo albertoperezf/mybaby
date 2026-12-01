@@ -447,7 +447,9 @@ export function LandingPage() {
                   {item.q}
                   <ChevronDown aria-hidden className="size-5 shrink-0 text-muted transition group-open:rotate-180" />
                 </summary>
-                <p className="px-5 pb-4 text-sm leading-relaxed text-muted">{item.a}</p>
+                <div className="animate-expand">
+                  <p className="px-5 pb-4 text-sm leading-relaxed text-muted">{item.a}</p>
+                </div>
               </details>
             ))}
           </div>

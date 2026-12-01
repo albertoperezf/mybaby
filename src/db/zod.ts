@@ -169,6 +169,7 @@ export const exportedSettingsSchema = z
     quietHours: z.object({ enabled: z.boolean(), start: hm, end: hm }),
     dayStartHour: z.number().int().min(0).max(23),
     showBreastPump: z.boolean(),
+    showTimers: z.boolean(),
   })
   .partial();
 

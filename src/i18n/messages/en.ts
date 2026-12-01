@@ -577,6 +577,9 @@ export const en = {
   "report.bloodType": "Blood group",
   "settings.showBreastPump": "Show breastfeeding & pump options",
   "settings.showBreastPumpHint": "Turn off for bottle-only feeding to hide breast and pump timers and log tabs.",
+  "settings.showBreastPumpHintNoTimers": "Turn off for bottle-only feeding to hide breast and pump in Quick log.",
+  "settings.showTimers": "Show timers on Home",
+  "settings.showTimersHint": "Turn off if you log sleep and feeds after they happen. A timer that's already running still shows so you can stop it.",
 
   // developmental milestones
   "nav.milestones": "Milestones",

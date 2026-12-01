@@ -579,6 +579,9 @@ export const es: Record<keyof typeof en, string> = {
   "report.bloodType": "Grupo sanguíneo",
   "settings.showBreastPump": "Mostrar opciones de pecho y extractor",
   "settings.showBreastPumpHint": "Desactívalo para alimentación solo con biberón y ocultar los temporizadores y pestañas de pecho y extractor.",
+  "settings.showBreastPumpHintNoTimers": "Desactívalo para alimentación solo con biberón y ocultar pecho y extractor en Registro rápido.",
+  "settings.showTimers": "Mostrar temporizadores en Inicio",
+  "settings.showTimersHint": "Desactívalo si registras el sueño y las tomas después. Un temporizador que ya esté en marcha se sigue mostrando para que puedas pararlo.",
 
   // developmental milestones
   "nav.milestones": "Hitos",

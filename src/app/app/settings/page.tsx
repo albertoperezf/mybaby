@@ -104,8 +104,8 @@ function MobileAccordionCard({
       {subtitle && <p className="mt-2 text-sm text-muted lg:mt-0">{subtitle}</p>}
 
       {/* Content: toggled on mobile, always shown on desktop */}
-      <div className={clsx(open ? "mt-4 flex flex-col" : "hidden lg:flex lg:flex-col", gapClass, "@container lg:mt-2")}>
-        {children}
+      <div className={clsx(open ? "mt-4 animate-expand" : "hidden lg:block", "lg:mt-2")}>
+        <div className={clsx("@container flex flex-col", gapClass)}>{children}</div>
       </div>
     </Card>
   );
@@ -392,13 +392,20 @@ export default function SettingsPage() {
             <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface2 p-3">
               <div>
                 <p className="text-sm font-semibold">{t("settings.showBreastPump")}</p>
-                <p className="text-xs text-muted">{t("settings.showBreastPumpHint")}</p>
+                <p className="text-xs text-muted">{settings.showTimers ? t("settings.showBreastPumpHint") : t("settings.showBreastPumpHintNoTimers")}</p>
               </div>
               <Switch
                 checked={settings.showBreastPump}
                 onChange={(v) => void setSetting("showBreastPump", v)}
                 label={t("settings.showBreastPump")}
               />
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface2 p-3">
+              <div>
+                <p className="text-sm font-semibold">{t("settings.showTimers")}</p>
+                <p className="text-xs text-muted">{t("settings.showTimersHint")}</p>
+              </div>
+              <Switch checked={settings.showTimers} onChange={(v) => void setSetting("showTimers", v)} label={t("settings.showTimers")} />
             </div>
             <div className="flex flex-col gap-2">
               <h3 className="text-sm font-semibold">{t("tracker.customizeTitle")}</h3>
