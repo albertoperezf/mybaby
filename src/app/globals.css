@@ -171,9 +171,12 @@ body {
   overscroll-behavior-y: none;
 }
 
-:focus-visible {
-  outline: 3px solid var(--primary);
-  outline-offset: 2px;
+/* In the base layer so utilities like `outline-none` (on <main>, the skip-link target) can override it. */
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+  }
 }
 
 input,

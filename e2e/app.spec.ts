@@ -841,8 +841,11 @@ test.describe("accessibility and edge cases", () => {
     await page.keyboard.press("Tab");
     const skip = page.getByRole("link", { name: "Skip to content" });
     await expect(skip).toBeFocused();
+    expect(await skip.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("solid");
     await page.keyboard.press("Enter");
     await expect(page.locator("main#main")).toBeFocused();
+    // The focused <main> must not draw a ring across the screen.
+    expect(await page.locator("main#main").evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("none");
 
     await page.getByRole("link", { name: "Log", exact: true }).first().click();
     await expect(page).toHaveTitle(/^Log - Ada/);
