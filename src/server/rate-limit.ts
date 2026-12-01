@@ -10,6 +10,7 @@ export const RATE_RULES = {
   push: { bucket: "push", limit: 60, windowSec: 600 },
   sync: { bucket: "sync", limit: 600, windowSec: 600 },
   roomCreate: { bucket: "room", limit: 20, windowSec: 3600 },
+  feedback: { bucket: "feedback", limit: 5, windowSec: 3600 },
 } satisfies Record<string, RateRule>;
 
 /** A short hash of the caller's IP, so Redis never stores raw addresses. */

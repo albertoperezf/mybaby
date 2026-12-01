@@ -94,6 +94,12 @@ How it works: one random secret lives only in the invite link's `#fragment` (nev
 
 Setup: add an Upstash Redis database to the Vercel project (the integration sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`; the app also accepts `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`) and redeploy. `/api/sync/config` returns `{"enabled":true}` once configured. Set `SYNC_STORE=memory` only for tests and local development. Note that an app installed to the iPhone Home Screen has its own storage separate from Safari, so partners join from inside the installed app by pasting the invite link.
 
+## Optional: in-app feedback
+
+Settings → Send feedback (and "Report this problem" on error screens) lets parents send a problem, idea or question, with an optional reply email and, unless they untick it, technical details (app version, browser, screen, language, theme, current screen). `/api/feedback` checks the request (same origin, size, 5 per hour per caller, a honeypot field) and files it as a GitHub issue labelled `bug`, `enhancement` or `question`. GitHub then emails you. Baby data is never sent.
+
+Setup: create a fine-grained token limited to the repo with **Issues: Read and write**, then set `FEEDBACK_GITHUB_TOKEN` and `FEEDBACK_REPO` (for example `albertoperezf/mybaby`) in Vercel and redeploy. **The repo must be private**: feedback can contain an email address, so the server refuses to file into a public repo and the form says feedback isn't set up. `FEEDBACK_EMAIL` is an optional fallback that shows a "Send by email" link while the form is off.
+
 ## Optional: closed-app alerts (Web Push)
 
 Off unless you configure it; without the environment variables below the app works as before and the Reminders page says push isn't set up.

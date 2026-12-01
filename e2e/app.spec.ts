@@ -989,6 +989,64 @@ test.describe("accessibility and edge cases", () => {
     await expect(page.getByRole("button", { name: "Reload app" })).toBeVisible();
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(results.violations.map((v) => `error screen: ${v.id} (${v.nodes[0]?.target})`)).toEqual([]);
+
+    // The problem can be reported from here, with the error attached.
+    await page.getByRole("button", { name: "Report this problem" }).click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByRole("heading", { name: "Send feedback" })).toBeVisible();
+    await expect(sheet.getByRole("radio", { name: "Problem" })).toHaveAttribute("aria-checked", "true");
+  });
+});
+
+test.describe("feedback", () => {
+  // The service worker would answer /api/feedback before page.route() sees it.
+  test.use({ colorScheme: "light", serviceWorkers: "block" });
+
+  async function openFeedback(page: Page) {
+    await page.getByRole("link", { name: "Settings" }).first().click();
+    await page.getByRole("button", { name: "Send feedback" }).click();
+    return page.getByRole("dialog");
+  }
+
+  test("sends a message with technical details but no baby data, and keeps a draft until sent", async ({ page }) => {
+    let sent: Record<string, unknown> | null = null;
+    await page.route("**/api/feedback", async (route) => {
+      if (route.request().method() === "GET") return route.fulfill({ json: { enabled: true, email: null } });
+      sent = route.request().postDataJSON();
+      return route.fulfill({ json: { ok: true } });
+    });
+    await onboard(page, "Zuzanna");
+    let sheet = await openFeedback(page);
+    await sheet.getByRole("radio", { name: "Idea" }).click();
+    await sheet.getByLabel("Message").fill("Please add a twins mode");
+    await sheet.getByRole("button", { name: "Close" }).click();
+
+    sheet = await openFeedback(page);
+    await expect(sheet.getByLabel("Message")).toHaveValue("Please add a twins mode");
+    await sheet.getByLabel("Email for a reply (optional)").fill("nope");
+    await sheet.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(sheet.getByRole("alert")).toHaveText("That email doesn't look right.");
+    await sheet.getByLabel("Email for a reply (optional)").fill("parent@example.com");
+    await page.waitForTimeout(300);
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    expect(results.violations.map((v) => `feedback sheet: ${v.id} (${v.nodes[0]?.target})`)).toEqual([]);
+    await sheet.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(sheet.getByText("Thanks! Your message was sent.")).toBeVisible();
+
+    expect(sent).toMatchObject({ kind: "idea", message: "Please add a twins mode", email: "parent@example.com", website: "" });
+    expect((sent as unknown as { details: Record<string, string> }).details).toMatchObject({ route: "/app/settings", installed: "no" });
+    expect(JSON.stringify(sent)).not.toContain("Zuzanna");
+
+    await sheet.getByRole("button", { name: "Close" }).last().click();
+    sheet = await openFeedback(page);
+    await expect(sheet.getByLabel("Message")).toHaveValue("");
+  });
+
+  test("says when feedback isn't set up on the server", async ({ page }) => {
+    await onboard(page);
+    const sheet = await openFeedback(page);
+    await expect(sheet.getByText("Feedback isn't set up on this server yet.")).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Send", exact: true })).toHaveCount(0);
   });
 });
 

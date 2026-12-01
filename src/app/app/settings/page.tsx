@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Archive, ChevronDown, Download, FileSpreadsheet, HardDriveDownload, Lock, Pencil, Plus, Share2, ShieldCheck, Trash2, Upload } from "lucide-react";
+import { Archive, ChevronDown, Download, FileSpreadsheet, HardDriveDownload, Lock, MessageSquare, Pencil, Plus, Share2, ShieldCheck, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useApp } from "@/components/app-context";
@@ -14,6 +14,7 @@ import { setSetting } from "@/db/settings";
 import type { Baby } from "@/db/types";
 import { BabySheet } from "@/features/babies/baby-form";
 import { DecryptBackupSheet, ExportBackupSheet } from "@/features/backup/backup-sheets";
+import { FeedbackSheet } from "@/features/feedback/feedback-sheet";
 import { isEncryptedBackupText } from "@/features/backup/crypto";
 import { SharingSection, useShares } from "@/features/sync/sharing-section";
 import { ShortcutsSection } from "@/features/shortcuts/shortcuts-section";
@@ -136,6 +137,7 @@ export default function SettingsPage() {
   }
   const [babySheet, setBabySheet] = useState<{ open: boolean; editing?: Baby }>({ open: false });
   const [exportSheet, setExportSheet] = useState<"encrypt" | "share" | null>(null);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [pendingEncrypted, setPendingEncrypted] = useState<string | null>(null);
   const [storage, setStorage] = useState<StorageStatus>({ persisted: null });
   const [importMode, setImportMode] = useState<"merge" | "replace">("merge");
@@ -504,6 +506,13 @@ export default function SettingsPage() {
             <Link href="/privacy" className="inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary underline">
               {t("settings.privacy")}
             </Link>
+            <div className="flex flex-col gap-1.5">
+              <Button onClick={() => setFeedbackOpen(true)}>
+                <MessageSquare aria-hidden className="size-5" />
+                {t("feedback.open")}
+              </Button>
+              <p className="text-xs text-muted">{t("feedback.openHint")}</p>
+            </div>
             <Button variant="danger" onClick={eraseAll}>
               <Trash2 aria-hidden className="size-5" />
               {t("settings.erase")}
@@ -537,6 +546,8 @@ export default function SettingsPage() {
         onClose={() => setPendingEncrypted(null)}
         onDecrypted={runJsonImport}
       />
+
+      <FeedbackSheet open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </div>
   );
 }

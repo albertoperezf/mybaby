@@ -21,6 +21,10 @@ const csp = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  env: {
+    // Shown in feedback reports: package version plus the deployed commit on Vercel.
+    NEXT_PUBLIC_APP_VERSION: [process.env.npm_package_version ?? "dev", process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7)].filter(Boolean).join("+"),
+  },
   turbopack: {
     rules: {
       "*.css": {

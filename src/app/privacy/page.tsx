@@ -39,6 +39,13 @@ export default function Privacy() {
         and a scheduling service so a notification can be delivered later. Baby names, notes and health data are never
         sent; the notification text is built on your device.
       </p>
+      <h2 className="text-xl font-semibold">Feedback (optional)</h2>
+      <p>
+        If you use Settings &rarr; Send feedback, your message, the email you choose to add (only to reply to you) and,
+        unless you untick it, basic technical details (app version, browser and system, screen size, language, theme and
+        the screen you were on) are sent to the site&apos;s server and filed as a private issue for the site owner. Your
+        baby&apos;s data and entries are never included. Nothing is sent unless you press Send.
+      </p>
       <h2 className="text-xl font-semibold">Site statistics</h2>
       <p>
         The site owner uses Vercel Web Analytics and Speed Insights to count visits and measure loading speed. They

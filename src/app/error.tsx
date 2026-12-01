@@ -9,7 +9,7 @@ export default function RootError({ error, retry }: { error: unknown; retry: () 
   return (
     <I18nProvider locale={detectLocale()}>
       <main className="min-h-dvh">
-        <LoadError problem={problemOf(error)} retry={retry} />
+        <LoadError problem={problemOf(error)} retry={retry} error={error} />
       </main>
     </I18nProvider>
   );
