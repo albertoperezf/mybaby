@@ -74,7 +74,7 @@ tests/            vitest;  e2e/  playwright
 
 Key decisions
 
-- **Records are sync-ready from day one**: ULID ids, `updatedAt`, `deletedAt` tombstones and `deviceId` on every row. Import and partner sync merge by id with last-write-wins.
+- **Records are sync-ready from day one**: ULID ids, `updatedAt`, `deletedAt` tombstones and `deviceId` on every row. Import and partner sync merge by id with last-write-wins. `updatedAt` is a hybrid logical clock ([src/lib/clock.ts](src/lib/clock.ts)): still milliseconds, but a local edit is always stamped after any version the device has already received, so a partner phone whose clock runs fast can't make later edits lose.
 - **Canonical units**: ml, grams, millimetres and UTC epoch milliseconds are stored. Display units are converted. Each entry also stores its IANA time zone, and "days" are bucketed in that zone with a configurable day-start hour (2 AM feeds count toward the previous evening).
 - **Schema changes** go in new `db.version(n)` blocks in [src/db/schema.ts](src/db/schema.ts) and bump `EXPORT_SCHEMA_VERSION` when the export shape changes.
 - **WHO data** is the official LMS tables (weight-, length/height- and head-circumference-for-age, 0-5 years), sampled weekly into `src/lib/who/who-lms.json` (~40 KB, lazy-loaded). Rebuild with `python3 scripts/build-who-data.py <dir of xlsx>`. Source: WHO Child Growth Standards.
@@ -110,7 +110,7 @@ Setup:
 Notes and limits:
 
 - QStash must reach `/api/push/send`, so use the production domain (preview deployments behind Vercel Authentication and `localhost` won't work).
-- Only real browser push hosts (FCM, Mozilla, Apple, Windows) are accepted as subscription endpoints, requests are size/time validated, and `/api/push/send` rejects anything not signed by QStash. There is no per-user auth (the app has no accounts), so the scheduling endpoints are protected by validation and a best-effort rate limit (`429` with `Retry-After`). For stronger edge protection without Redis, add a Vercel Firewall rate-limit rule on `/api/push/*` (e.g. 60 requests / 10 min per IP) in Vercel → Project → Firewall.
+- Only real browser push hosts (FCM, Mozilla, Apple, Windows) are accepted as subscription endpoints, requests are size/time validated, and `/api/push/send` rejects anything not signed by QStash. There is no per-user auth (the app has no accounts), so the scheduling endpoints are protected by validation and a rate limit (`429` with `Retry-After`). When the Upstash Redis variables from the sharing setup are present, the limit is one counter shared by every server instance ([src/server/rate-limit.ts](src/server/rate-limit.ts), keyed by a hash of the caller's IP); otherwise it falls back to a per-instance count. For extra edge protection, add a Vercel Firewall rate-limit rule on `/api/*` in Vercel → Project → Firewall.
 - iOS: requires the app on the Home Screen (16.4+). Android/desktop Chrome, Firefox and Edge work directly.
 - Reminders more than 6 days out, or from an app not opened for more than 6 days, won't have queued pushes until the app is opened again.
 

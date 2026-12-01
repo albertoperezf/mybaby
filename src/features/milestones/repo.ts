@@ -2,6 +2,7 @@ import { ulid } from "ulid";
 import { db } from "@/db/schema";
 import { stamp } from "@/db/repo";
 import type { ID, Milestone } from "@/db/types";
+import { nextVersion } from "@/lib/clock";
 import { toDateInput } from "@/lib/time";
 
 async function findByCode(babyId: ID, code: string): Promise<Milestone | undefined> {
@@ -15,10 +16,9 @@ async function findByCode(babyId: ID, code: string): Promise<Milestone | undefin
 /** Toggles a milestone achieved/unachieved for a baby; returns the resulting state. */
 export async function toggleMilestone(babyId: ID, code: string, achievedOn = toDateInput(Date.now())): Promise<{ achieved: boolean; id: ID }> {
   const existing = await findByCode(babyId, code);
-  const now = Date.now();
   if (existing) {
     const nextAchieved = existing.achievedOn ? undefined : achievedOn;
-    await db.milestones.update(existing.id, { achievedOn: nextAchieved, updatedAt: now });
+    await db.milestones.update(existing.id, { achievedOn: nextAchieved, updatedAt: nextVersion() });
     return { achieved: Boolean(nextAchieved), id: existing.id };
   }
   const row: Milestone = {
@@ -38,11 +38,10 @@ export async function saveMilestoneDetails(
   patch: { achievedOn?: string; note?: string },
 ): Promise<ID> {
   const existing = await findByCode(babyId, code);
-  const now = Date.now();
   const note = patch.note?.trim() || undefined;
   const achievedOn = patch.achievedOn || undefined;
   if (existing) {
-    await db.milestones.update(existing.id, { achievedOn, note, updatedAt: now });
+    await db.milestones.update(existing.id, { achievedOn, note, updatedAt: nextVersion() });
     return existing.id;
   }
   const row: Milestone = {

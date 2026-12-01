@@ -83,9 +83,31 @@ function valueSize(size: TrackerSize, len: number): string {
   return len >= 8 ? "text-xs" : len >= 6 ? "text-sm" : "text-xl";
 }
 
+function RingSvg({ ratio, state }: { ratio: number | null; state: RingState }) {
+  const progress = ratio === null ? 0 : Math.min(ratio, 1);
+  return (
+    <svg viewBox="0 0 176 176" aria-hidden className="absolute inset-0 size-full -rotate-90">
+      <circle cx="88" cy="88" r={R} fill="none" stroke="var(--surface)" strokeOpacity={0.75} strokeWidth="14" strokeDasharray={ratio === null ? "2 12" : undefined} strokeLinecap="round" />
+      {ratio !== null && (
+        <circle
+          cx="88"
+          cy="88"
+          r={R}
+          fill="none"
+          stroke={STATE_STROKE[state]}
+          strokeWidth="14"
+          strokeLinecap="round"
+          strokeDasharray={C}
+          strokeDashoffset={C * (1 - progress)}
+          style={{ transition: "stroke-dashoffset 700ms cubic-bezier(0.2, 0.8, 0.2, 1)" }}
+        />
+      )}
+    </svg>
+  );
+}
+
 function Ring({ view, size }: { view: TrackerView; size: TrackerSize }) {
   const { ratio, state, value } = view;
-  const progress = ratio === null ? 0 : Math.min(ratio, 1);
   return (
     <div
       role={view.loading ? undefined : "img"}
@@ -93,23 +115,7 @@ function Ring({ view, size }: { view: TrackerView; size: TrackerSize }) {
       aria-hidden={view.loading || undefined}
       className={clsx("relative grid shrink-0 place-items-center", RING_BOX[size])}
     >
-      <svg viewBox="0 0 176 176" aria-hidden className="absolute inset-0 size-full -rotate-90">
-        <circle cx="88" cy="88" r={R} fill="none" stroke="var(--surface)" strokeOpacity={0.75} strokeWidth="14" strokeDasharray={ratio === null ? "2 12" : undefined} strokeLinecap="round" />
-        {ratio !== null && (
-          <circle
-            cx="88"
-            cy="88"
-            r={R}
-            fill="none"
-            stroke={STATE_STROKE[state]}
-            strokeWidth="14"
-            strokeLinecap="round"
-            strokeDasharray={C}
-            strokeDashoffset={C * (1 - progress)}
-            style={{ transition: "stroke-dashoffset 700ms cubic-bezier(0.2, 0.8, 0.2, 1)" }}
-          />
-        )}
-      </svg>
+      <RingSvg ratio={ratio} state={state} />
       <div className={clsx("relative flex w-full flex-col items-center text-center", size === 3 ? "px-2" : "px-4 sm:px-5")}>
         {value === null ? (
           <span className={clsx(TONE_INK[view.id], ICON_BOX[size])}>{view.icon}</span>
@@ -149,8 +155,9 @@ function StatePill({ view, className }: { view: TrackerView; className?: string 
 }
 
 /** One timer in the Home hero. One tracker gets the large layout; two or three share the row. */
-export function TrackerCard({ view, size }: { view: TrackerView; size: TrackerSize }) {
+export function TrackerCard({ view, size, compact }: { view: TrackerView; size: TrackerSize; compact?: boolean }) {
   const hide = view.loading ? "invisible" : undefined;
+  if (compact) return <CompactTracker view={view} showExtra={size < 3} />;
   if (size === 1) {
     return (
       <div className="flex items-center gap-4 sm:gap-6">
@@ -187,6 +194,46 @@ export function TrackerCard({ view, size }: { view: TrackerView; size: TrackerSi
           {size === 2 && view.extra && <p className={clsx("text-xs text-muted", hide)}>{view.extra}</p>}
         </>
       )}
+    </div>
+  );
+}
+
+/** The same facts as the ring layout in one slim row; the ring shrinks to a progress badge. */
+function CompactTracker({ view, showExtra }: { view: TrackerView; showExtra: boolean }) {
+  const hide = view.loading ? "invisible" : undefined;
+  return (
+    <div className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-surface/70 px-2.5 py-1.5" aria-hidden={view.loading || undefined}>
+      <span aria-hidden className="relative grid size-10 shrink-0 place-items-center">
+        <RingSvg ratio={view.ratio} state={view.state} />
+        <span className={clsx("relative [&_svg]:!size-5", TONE_INK[view.id])}>{view.icon}</span>
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <p className="flex min-w-0 items-baseline gap-1.5">
+            {view.value === null ? (
+              <span className="text-xs font-bold uppercase tracking-wide text-muted">{view.name}</span>
+            ) : (
+              <>
+                <span key={view.valueKey} className={clsx("animate-pop whitespace-nowrap text-base font-extrabold leading-5 tabular-nums", TONE_INK[view.id], hide)}>
+                  {view.value}
+                </span>
+                <span className="sr-only">{view.sub}</span>
+                <span className="truncate text-xs font-bold uppercase tracking-wide text-muted">{view.name}</span>
+              </>
+            )}
+          </p>
+          {view.value !== null && <StatePill view={view} className="shrink-0 whitespace-nowrap !px-2 !py-0 text-xs leading-5" />}
+        </div>
+        {view.value === null ? (
+          <p className="text-sm font-semibold leading-5">{view.emptyTitle}</p>
+        ) : (
+          <p className={clsx("text-xs font-semibold leading-4 text-muted", hide)}>
+            <span className="sr-only">{view.detailLabel}: </span>
+            {view.detail}
+            {showExtra && view.extra && ` · ${view.extra}`}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

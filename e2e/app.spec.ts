@@ -136,8 +136,20 @@ test.describe("growth", () => {
 
     await expect(page.getByRole("img", { name: /Growth chart/ })).toBeVisible();
     await expect(page.getByText(/\d+(st|nd|rd|th) percentile/).first()).toBeVisible();
-    await expect(page.getByText("7 lb 7 oz")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Measurement history" }).getByText("7 lb 7 oz")).toBeVisible();
     await expect(page.getByText("Latest", { exact: true })).toHaveCount(1);
+
+    // The chart is summarised for screen readers, and its numbers are available as a table.
+    await expect(page.getByRole("img", { name: /Weight: 1 measurements\. Latest 7 lb 7 oz/ })).toBeVisible();
+    await page.getByText("Show the numbers as a table").click();
+    const table = page.getByRole("table", { name: /Weight measurements and WHO percentiles/ });
+    await expect(table.getByRole("columnheader", { name: "Percentile" })).toBeVisible();
+    await expect(table.getByRole("cell", { name: "7 lb 7 oz" })).toBeVisible();
+    await page.getByRole("radio", { name: "Length" }).click();
+    await expect(page.getByRole("table", { name: /Length measurements/ }).getByRole("cell", { name: "19.5 in" })).toBeVisible();
+    await page.waitForTimeout(300);
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    expect(results.violations.map((v) => `growth table: ${v.id} (${v.nodes[0]?.target})`)).toEqual([]);
   });
 });
 
@@ -217,10 +229,12 @@ test.describe("personality", () => {
     await page.clock.install({ time: new Date("2026-06-01T02:30:00") });
     await onboard(page);
     await expect(page.getByText("Up late? You've got this")).toBeVisible();
-    await expect(page.getByText(/A fresh day for Ada/)).toBeVisible();
     await page.getByRole("button", { name: "Log 3 oz" }).click();
-    await expect(page.getByText("Feed #1 done today. Nice and steady.")).toBeVisible();
     await expect(page.getByText("On track")).toBeVisible();
+    // The daily summary lives on Log only.
+    await expect(page.getByText("Feed #1 done today. Nice and steady.")).toHaveCount(0);
+    await page.getByRole("link", { name: "Log" }).first().click();
+    await expect(page.getByText("Feed #1 done today. Nice and steady.")).toBeVisible();
   });
 
   test("a second baby gets an avatar and can be switched to", async ({ page }) => {
@@ -628,6 +642,33 @@ test.describe("home trackers", () => {
     await expect(page.getByRole("img", { name: /Last diaper change/ })).toHaveCount(0);
     await expect(feed).toBeVisible();
   });
+
+  test("compact layout shows the same facts in slim rows and is remembered", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await onboard(page);
+    await page.getByRole("button", { name: "Log 3 oz" }).click();
+    await page.getByRole("button", { name: "Customize trackers" }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByRole("switch", { name: "Diaper" }).click();
+    await sheet.getByRole("switch", { name: "Nap" }).click();
+    const ringsHeight = (await page.getByRole("region", { name: "At a glance" }).boundingBox())!.height;
+    await sheet.getByRole("radio", { name: "Compact" }).click();
+    await sheet.getByRole("button", { name: "Close" }).click();
+
+    const hero = page.getByRole("region", { name: "At a glance" });
+    await expect(hero.getByRole("img")).toHaveCount(0);
+    await expect(hero.getByRole("listitem")).toHaveCount(3);
+    await expect(hero.getByRole("listitem").first()).toContainText("Feed");
+    await expect(hero.getByRole("listitem").first()).toContainText("On track");
+    await expect(hero.getByRole("listitem").first()).toContainText("3 oz");
+    await expect(hero.getByText("No changes yet")).toBeVisible();
+    expect((await hero.boundingBox())!.height).toBeLessThan(ringsHeight);
+
+    await page.reload();
+    await expect(page.getByRole("region", { name: "At a glance" }).getByRole("listitem")).toHaveCount(3);
+    await openPreferences(page);
+    await expect(page.getByRole("radio", { name: "Compact" })).toHaveAttribute("aria-checked", "true");
+  });
 });
 
 /** Writes a note-only feeding `daysAgo` days back straight into IndexedDB; returns that local date as yyyy-MM-dd. */
@@ -851,6 +892,60 @@ test.describe("accessibility and edge cases", () => {
       expect(overflow, route).toBeLessThanOrEqual(1);
     }
   });
+
+  test("tablet layouts: nothing scrolls sideways and no button label is cut off", async ({ page }) => {
+    test.setTimeout(120_000);
+    await onboard(page);
+    await page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((res) => {
+        const r = indexedDB.open("mybaby");
+        r.onsuccess = () => res(r.result);
+      });
+      await new Promise<void>((res) => {
+        const tx = db.transaction("settings", "readwrite");
+        tx.objectStore("settings").put({ key: "homeTrackers", value: ["feed", "diaper", "nap"] });
+        tx.objectStore("settings").put({ key: "locale", value: "es" });
+        tx.oncomplete = () => res();
+      });
+      db.close();
+    });
+    for (const size of [
+      { width: 768, height: 1024 },
+      { width: 1024, height: 768 },
+      { width: 1180, height: 820 },
+    ]) {
+      await page.setViewportSize(size);
+      for (const route of ["/app", "/app/log", "/app/growth", "/app/medications", "/app/visits", "/app/milestones", "/app/report", "/app/settings"]) {
+        await page.goto(route);
+        await page.waitForTimeout(300);
+        const where = `${size.width}px ${route}`;
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), where).toBeLessThanOrEqual(1);
+        const clipped = await page.evaluate(() =>
+          [...document.querySelectorAll("main button")]
+            .filter((b) => (b as HTMLElement).offsetParent !== null)
+            .flatMap((b) => [b, ...b.querySelectorAll(".truncate")])
+            .filter((el) => el.textContent?.trim() && el.scrollWidth > el.clientWidth + 1)
+            .map((el) => el.textContent?.trim()),
+        );
+        expect(clipped, where).toEqual([]);
+      }
+    }
+  });
+
+  test("a storage failure shows a clear message with ways to recover", async ({ page }) => {
+    await page.addInitScript(() => {
+      IDBFactory.prototype.open = function () {
+        throw new DOMException("Storage is blocked", "UnknownError");
+      };
+    });
+    await page.goto("/app");
+    await expect(page.getByRole("heading", { name: "Couldn't open your saved data" })).toBeVisible();
+    await expect(page.getByText(/Your entries stay on this device/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Reload app" })).toBeVisible();
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    expect(results.violations.map((v) => `error screen: ${v.id} (${v.nodes[0]?.target})`)).toEqual([]);
+  });
 });
 
 test.describe("i18n and themes", () => {
@@ -883,6 +978,14 @@ test.describe("i18n and themes", () => {
       expect(trackerResults.violations.map((v) => `trackers asleep: ${v.id} (${v.nodes[0]?.target})`)).toEqual([]);
       await page.getByRole("button", { name: "Wake up" }).click();
       await expect(page.getByRole("img", { name: /Awake for/ })).toBeVisible();
+
+      // The compact hero layout.
+      await page.getByRole("button", { name: "Customize trackers" }).click();
+      await page.getByRole("radio", { name: "Compact" }).click();
+      await page.getByRole("button", { name: "Close" }).click();
+      await page.waitForTimeout(300);
+      const compactResults = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+      expect(compactResults.violations.map((v) => `compact hero: ${v.id} (${v.nodes[0]?.target})`)).toEqual([]);
 
       // Quick log on solids and on diaper details.
       await page.getByRole("button", { name: "Quick log" }).click();

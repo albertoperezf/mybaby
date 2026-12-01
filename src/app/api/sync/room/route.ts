@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { json } from "@/server/push";
+import { RATE_RULES, rateLimited } from "@/server/rate-limit";
 import { authorize, readBody, roomSchema } from "@/server/sync";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +14,8 @@ export async function POST(request: Request) {
 
   const auth = await authorize(request, parsed.data.room, { mustExist: false });
   if (auth instanceof Response) return auth;
+  // Rooms take storage, so creating them has its own, tighter limit.
+  if (await rateLimited(request, RATE_RULES.roomCreate)) return json({ error: "rate-limited" }, 429, { "retry-after": "3600" });
   try {
     const result = await auth.store.create(parsed.data.room, auth.tokenHash);
     return result === "conflict" ? json({ error: "room-taken" }, 409) : json({ ok: true });

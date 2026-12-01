@@ -19,7 +19,7 @@ import { TrackerCard, loadingView, type TrackerSize, type TrackerView } from "./
 import { awakeWindowMin, normalizeTrackers } from "./trackers";
 import { TrackersSheet } from "./trackers-editor";
 
-type TrackerProps = { size: TrackerSize };
+type TrackerProps = { size: TrackerSize; compact: boolean };
 
 /** Every tracker words the "due" tier in its own terms; the other tiers are shared. */
 function useStateText(due: string) {
@@ -27,7 +27,7 @@ function useStateText(due: string) {
   return (state: FeedState) => (state === "due" ? due : t(`hero.state.${state}`));
 }
 
-function FeedTracker({ size }: TrackerProps) {
+function FeedTracker(props: TrackerProps) {
   const { baby, settings } = useApp();
   const t = useT();
   const locale = useLocale();
@@ -35,7 +35,7 @@ function FeedTracker({ size }: TrackerProps) {
   const now = useNow(15_000, last?.id);
   const reminders = useReminders();
   const stateText = useStateText(t("hero.state.due"));
-  if (last === undefined) return <TrackerCard view={loadingView("feed", t("tracker.feed"))} size={size} />;
+  if (last === undefined) return <TrackerCard view={loadingView("feed", t("tracker.feed"))} {...props} />;
 
   const reminder = reminders?.find((r) => r.babyId === baby.id && r.kind === "feeding-interval" && r.enabled);
   const next = reminder?.nextFireAt;
@@ -74,17 +74,17 @@ function FeedTracker({ size }: TrackerProps) {
     emptyHint: t("hero.emptyHint"),
     icon: <BottleIllustration />,
   };
-  return <TrackerCard view={view} size={size} />;
+  return <TrackerCard view={view} {...props} />;
 }
 
-function DiaperTracker({ size }: TrackerProps) {
+function DiaperTracker(props: TrackerProps) {
   const { baby, settings } = useApp();
   const t = useT();
   const locale = useLocale();
   const last = useLastDiaper(baby.id);
   const now = useNow(15_000, last?.id);
   const stateText = useStateText(t("tracker.due.diaper"));
-  if (last === undefined) return <TrackerCard view={loadingView("diaper", t("tracker.diaper"))} size={size} />;
+  if (last === undefined) return <TrackerCard view={loadingView("diaper", t("tracker.diaper"))} {...props} />;
 
   const ratio = last ? feedRatio(now - last.at, settings.diaperIntervalMin) : null;
   const state = ratio === null ? "fresh" : feedState(ratio);
@@ -112,11 +112,11 @@ function DiaperTracker({ size }: TrackerProps) {
     emptyHint: t("tracker.noDiapersHint"),
     icon: <DiaperIcon type="wet" />,
   };
-  return <TrackerCard view={view} size={size} />;
+  return <TrackerCard view={view} {...props} />;
 }
 
 /** Awake time since the baby last woke up (the number that predicts the next nap), or the live sleep. */
-function NapTracker({ size }: TrackerProps) {
+function NapTracker(props: TrackerProps) {
   const { baby, settings } = useApp();
   const t = useT();
   const locale = useLocale();
@@ -124,7 +124,7 @@ function NapTracker({ size }: TrackerProps) {
   const lastEnd = useLastSleepEnd(baby.id);
   const now = useNow(15_000, `${active?.id}|${lastEnd?.id}|${lastEnd?.endedAt}`);
   const stateText = useStateText(t("tracker.due.nap"));
-  if (active === undefined || lastEnd === undefined) return <TrackerCard view={loadingView("nap", t("tracker.nap"))} size={size} />;
+  if (active === undefined || lastEnd === undefined) return <TrackerCard view={loadingView("nap", t("tracker.nap"))} {...props} />;
 
   const base = { id: "nap" as const, name: t("tracker.nap"), emptyTitle: t("tracker.noNaps"), emptyHint: t("tracker.noNapsHint"), icon: <Moon aria-hidden /> };
 
@@ -142,7 +142,7 @@ function NapTracker({ size }: TrackerProps) {
       detail: t("timer.startedAt", { at: formatClock(active.startedAt, locale) }),
       stateText: t("timer.sleeping"),
     };
-    return <TrackerCard view={view} size={size} />;
+    return <TrackerCard view={view} {...props} />;
   }
 
   const windowMin = settings.napWindowMin > 0 ? settings.napWindowMin : awakeWindowMin(ageInDays(baby.birthDate, toDateInput(now)));
@@ -168,7 +168,7 @@ function NapTracker({ size }: TrackerProps) {
         ? t("tracker.napOverdue", { x: formatElapsed(now - dueAt) })
         : t("tracker.nextNap", { x: formatElapsed(dueAt - now + MIN - 1) }),
   };
-  return <TrackerCard view={view} size={size} />;
+  return <TrackerCard view={view} {...props} />;
 }
 
 const TRACKER_VIEWS = { feed: FeedTracker, diaper: DiaperTracker, nap: NapTracker };
@@ -182,19 +182,20 @@ export function Hero() {
   const [customizing, setCustomizing] = useState(false);
   const trackers = normalizeTrackers(settings.homeTrackers);
   const size = trackers.length as TrackerSize;
+  const compact = settings.heroLayout === "compact";
   const age = formatAge(ageInDays(baby.birthDate, toDateInput(now)), t);
 
   return (
     <section
       aria-label={t("home.glance")}
-      className="animate-rise overflow-hidden rounded-[2rem] border border-line p-5 shadow-soft"
+      className={clsx("animate-rise overflow-hidden rounded-[2rem] border border-line shadow-soft", compact ? "p-3.5" : "p-5")}
       style={{ background: "linear-gradient(145deg, var(--hero-from), var(--hero-to))" }}
     >
-      <div className="flex items-center gap-3">
-        <BabyAvatar baby={baby} size="md" />
+      <div className={clsx("flex items-center", compact ? "gap-2.5" : "gap-3")}>
+        <BabyAvatar baby={baby} size={compact ? "sm" : "md"} />
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-muted">{t(`greet.${dayPart(new Date(now).getHours())}`)}</p>
-          <h1 className="truncate text-2xl font-extrabold leading-tight tracking-tight">{baby.name}</h1>
+          <p className={clsx("font-semibold text-muted", compact ? "text-xs" : "text-sm")}>{t(`greet.${dayPart(new Date(now).getHours())}`)}</p>
+          <h1 className={clsx("truncate font-extrabold leading-tight tracking-tight", compact ? "text-lg" : "text-2xl")}>{baby.name}</h1>
         </div>
         <span className="ml-auto shrink-0 rounded-full bg-surface/70 px-3 py-1 text-sm font-bold text-feed-ink">{age}</span>
         <button
@@ -207,12 +208,25 @@ export function Hero() {
         </button>
       </div>
 
-      <div className={clsx("mt-4 grid items-start gap-2 sm:gap-4", COLUMNS[size])}>
-        {trackers.map((id) => {
-          const Tracker = TRACKER_VIEWS[id];
-          return <Tracker key={id} size={size} />;
-        })}
-      </div>
+      {compact ? (
+        <ul className="mt-2.5 flex flex-col gap-1.5">
+          {trackers.map((id) => {
+            const Tracker = TRACKER_VIEWS[id];
+            return (
+              <li key={id}>
+                <Tracker size={size} compact />
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <div className={clsx("mt-4 grid items-start gap-2 sm:gap-4", COLUMNS[size])}>
+          {trackers.map((id) => {
+            const Tracker = TRACKER_VIEWS[id];
+            return <Tracker key={id} size={size} compact={false} />;
+          })}
+        </div>
+      )}
 
       <TrackersSheet open={customizing} onClose={() => setCustomizing(false)} />
     </section>

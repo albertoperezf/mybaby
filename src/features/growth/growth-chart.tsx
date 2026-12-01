@@ -18,6 +18,8 @@ interface Props {
   points: ChartPoint[];
   maxMonths: number;
   locale: string;
+  /** Accessible name; the page passes a short summary of the plotted points. */
+  label: string;
 }
 
 const W = 640;
@@ -36,7 +38,7 @@ function niceStep(range: number, target = 6): number {
   return 10 * pow;
 }
 
-export function GrowthChart({ who, sex, indicator, imperial, points, maxMonths, locale }: Props) {
+export function GrowthChart({ who, sex, indicator, imperial, points, maxMonths, locale, label }: Props) {
   const t = useT();
   const maxDays = maxMonths * DAYS_PER_MONTH;
 
@@ -48,7 +50,7 @@ export function GrowthChart({ who, sex, indicator, imperial, points, maxMonths, 
         y: toDisplay(indicator, imperial, p.value),
       })),
     }));
-    const visible = points.filter((p) => p.days <= maxDays).map((p) => ({ x: p.days, y: toDisplay(indicator, imperial, p.value) }));
+    const visible = points.filter((p) => p.days >= 0 && p.days <= maxDays).map((p) => ({ x: p.days, y: toDisplay(indicator, imperial, p.value) }));
     const ys = [...lines.flatMap((l) => l.pts.map((p) => p.y)), ...visible.map((p) => p.y)];
     const step = niceStep(Math.max(...ys) - Math.min(...ys));
     const yMin = Math.floor(Math.min(...ys) / step) * step;
@@ -73,7 +75,7 @@ export function GrowthChart({ who, sex, indicator, imperial, points, maxMonths, 
   const unitLabel = indicator === "weight" ? (imperial ? "lb" : "kg") : imperial ? "in" : "cm";
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t("growth.chartLabel")} className="h-auto w-full">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-auto w-full">
       {yTicks.map((v) => (
         <g key={v}>
           <line x1={M.l} x2={W - M.r} y1={y(v)} y2={y(v)} stroke="var(--border)" strokeDasharray="3 4" />

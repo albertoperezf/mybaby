@@ -2,7 +2,6 @@
 
 import { Hero } from "@/features/home/hero";
 import { QuickActions } from "@/features/feeding/quick-actions";
-import { StatTiles } from "@/features/feeding/stat-tiles";
 import { TodayTimeline } from "@/features/feeding/timeline";
 import { useRecent } from "@/features/feeding/use-recent";
 import { BackupNudge, InstallHint } from "@/features/nudges";
@@ -26,7 +25,6 @@ export default function HomePage() {
         {ready ? (
           <>
             <VitaminDCard medications={medications} now={now} />
-            <StatTiles days={summary} feedings={feedings} sleeps={sleeps} now={now} />
             <TodayTimeline
               feedings={feedings}
               diapers={diapers}

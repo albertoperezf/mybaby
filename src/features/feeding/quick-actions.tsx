@@ -86,7 +86,7 @@ export function QuickActions() {
         </div>
       </section>
 
-      <section aria-label={t("home.logDiaper")}>
+      <section aria-label={t("home.logDiaper")} className="@container">
         <SectionTitle>{t("home.logDiaper")}</SectionTitle>
         <div className="grid grid-cols-3 gap-3">
           {(["wet", "dirty", "both"] as DiaperType[]).map((type) => {
@@ -98,7 +98,7 @@ export function QuickActions() {
                 variant="diaper"
                 size="lg"
                 className={clsx(
-                  "gap-1.5 rounded-[1.75rem] !px-2 !text-sm sm:gap-2 sm:!px-4 sm:!text-base",
+                  "gap-1.5 rounded-[1.75rem] !px-2 !text-sm @sm:gap-2 @sm:!px-4 @sm:!text-base",
                   hit && "animate-pop ring-2 ring-primary",
                 )}
                 onClick={() => {
@@ -107,9 +107,9 @@ export function QuickActions() {
                 }}
               >
                 {hit ? (
-                  <Check aria-hidden className="size-4 shrink-0 text-ok sm:size-5" strokeWidth={3} />
+                  <Check aria-hidden className="size-4 shrink-0 text-ok @sm:size-5" strokeWidth={3} />
                 ) : (
-                  <DiaperIcon type={type} className="size-4 shrink-0 text-diaper sm:size-5" />
+                  <DiaperIcon type={type} className="size-4 shrink-0 text-diaper @sm:size-5" />
                 )}
                 <span className="truncate">{t(`diaper.${type}` as MessageKey)}</span>
               </Button>

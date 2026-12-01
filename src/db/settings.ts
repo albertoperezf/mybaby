@@ -40,6 +40,7 @@ export function defaultSettings(): SettingsValues {
     vaccineReminders: false,
     showBreastPump: true,
     homeTrackers: ["feed"],
+    heroLayout: "rings",
     diaperIntervalMin: 180,
     napWindowMin: 0,
   };

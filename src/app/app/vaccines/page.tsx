@@ -95,7 +95,7 @@ export default function VaccinesPage() {
         {baby.name} · {formatDate(baby.birthDate, locale)}
       </p>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
         <div className="flex flex-col gap-5 lg:order-1">
           {groups.length === 0 && (
             <Card className="flex flex-col items-center gap-3 py-8 text-center">
@@ -149,12 +149,12 @@ export default function VaccinesPage() {
               </div>
               <Switch checked={settings.vaccineReminders} onChange={(v) => setSetting("vaccineReminders", v)} label={t("vaccine.remindersTitle")} />
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <Button onClick={() => window.print()}>
+            <div className="flex flex-wrap gap-2">
+              <Button className="flex-1 whitespace-nowrap" onClick={() => window.print()}>
                 <Printer aria-hidden className="size-5" />
                 {t("vaccine.print")}
               </Button>
-              <Button onClick={exportCsv}>
+              <Button className="flex-1 whitespace-nowrap" onClick={exportCsv}>
                 <Download aria-hidden className="size-5" />
                 CSV
               </Button>

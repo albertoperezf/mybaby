@@ -100,12 +100,12 @@ export default function MedicationsPage() {
       )}
 
       {groups && groups.length > 0 && (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
           <div className="flex flex-col gap-5">
             {recent.length > 0 && (
-              <section aria-label={t("med.recent")} className="print:hidden">
+              <section aria-label={t("med.recent")} className="@container print:hidden">
                 <SectionTitle>{t("med.recent")}</SectionTitle>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 @2xl:grid-cols-2">
                   {recent.map((item) => {
                     const doseText = formatDose(item.dose, unitLabel(item.unit));
                     return (
@@ -182,12 +182,12 @@ export default function MedicationsPage() {
 
           <div className="flex flex-col gap-4 print:hidden">
             <Card className="flex flex-col gap-3">
-              <div className="grid grid-cols-2 gap-2">
-                <Button onClick={() => window.print()}>
+              <div className="flex flex-wrap gap-2">
+                <Button className="flex-1 whitespace-nowrap" onClick={() => window.print()}>
                   <Printer aria-hidden className="size-4" />
                   {t("med.print")}
                 </Button>
-                <Button onClick={exportCsv}>
+                <Button className="flex-1 whitespace-nowrap" onClick={exportCsv}>
                   <Download aria-hidden className="size-4" />
                   {t("backup.csvMeds")}
                 </Button>

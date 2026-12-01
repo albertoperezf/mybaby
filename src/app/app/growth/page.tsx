@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, FileText, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/components/app-context";
@@ -72,6 +72,20 @@ export default function GrowthPage() {
 
   const indicatorLabel = (i: Indicator) => t(`growth.${i}` as "growth.weight");
   const list = [...(measurements ?? [])].reverse();
+  const formatValue = (i: Indicator, v: number) => (i === "weight" ? formatWeight(v, settings.measureUnit) : formatLength(v, settings.measureUnit));
+
+  // The same points as the chart, as text: for screen readers and anyone who prefers numbers.
+  const tableRows = list.flatMap((m) => {
+    const v = valueFor(m, indicator);
+    if (v === undefined) return [];
+    const age = ageInDays(baby.birthDate, m.measuredOn, baby.gestationalWeeks, corrected);
+    const res = who ? percentileOf(who, indicator, sex, age, v) : null;
+    return [{ id: m.id, date: formatDate(m.measuredOn, locale), age: formatAge(age, t), value: formatValue(indicator, v), pct: res ? ordinal(res.percentile, locale) : "-" }];
+  });
+  const latest = tableRows[0];
+  const chartLabel = latest
+    ? `${t("growth.chartLabel")}. ${t("growth.chartSummary", { measure: indicatorLabel(indicator), n: tableRows.length, value: latest.value, date: latest.date, pct: latest.pct })}`
+    : t("growth.chartLabel");
 
   async function remove(m: Measurement) {
     await softDelete("measurements", [m.id]);
@@ -87,7 +101,7 @@ export default function GrowthPage() {
       const res = who ? percentileOf(who, i, sex, age, v) : null;
       parts.push({
         key: i,
-        text: i === "weight" ? formatWeight(v, settings.measureUnit) : formatLength(v, settings.measureUnit),
+        text: formatValue(i, v),
         pct: res ? ordinal(res.percentile, locale) : undefined,
       });
     });
@@ -127,9 +141,40 @@ export default function GrowthPage() {
             options={(["weight", "length", "head"] as Indicator[]).map((i) => ({ value: i, label: indicatorLabel(i) }))}
           />
           {who ? (
-            <GrowthChart who={who} sex={sex} indicator={indicator} imperial={imperial} points={points} maxMonths={range} locale={locale} />
+            <GrowthChart who={who} sex={sex} indicator={indicator} imperial={imperial} points={points} maxMonths={range} locale={locale} label={chartLabel} />
           ) : (
             <div className="grid aspect-[640/380] place-items-center text-muted">{t("common.loading")}</div>
+          )}
+          {tableRows.length > 0 && (
+            <details className="group rounded-2xl bg-surface2 px-3">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                {t("growth.showTable")}
+                <ChevronDown aria-hidden className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="-mx-1 overflow-x-auto pb-3">
+                <table className="w-full text-left text-sm tabular-nums">
+                  <caption className="sr-only">{t("growth.tableCaption", { measure: indicatorLabel(indicator) })}</caption>
+                  <thead>
+                    <tr className="text-xs text-muted">
+                      <th scope="col" className="px-1 py-2 font-semibold">{t("report.col.date")}</th>
+                      <th scope="col" className="px-1 py-2 font-semibold">{t("report.col.age")}</th>
+                      <th scope="col" className="px-1 py-2 font-semibold">{indicatorLabel(indicator)}</th>
+                      <th scope="col" className="px-1 py-2 font-semibold">{t("growth.percentileCol")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {tableRows.map((r) => (
+                      <tr key={r.id} className="border-t border-line">
+                        <th scope="row" className="px-1 py-2 font-semibold">{r.date}</th>
+                        <td className="px-1 py-2">{r.age}</td>
+                        <td className="px-1 py-2 font-bold">{r.value}</td>
+                        <td className="px-1 py-2">{r.pct}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
           )}
           <Segmented
             label={t("growth.range")}

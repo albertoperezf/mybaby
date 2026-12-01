@@ -157,6 +157,10 @@ export const es: Record<keyof typeof en, string> = {
   "growth.empty": "Aún no hay mediciones. Tras cada visita al médico, añade las cifras y mira crecer la curva.",
   "growth.percentile": "percentil",
   "growth.chartLabel": "Gráfica de crecimiento con curvas de percentiles de la OMS y las mediciones de tu bebé",
+  "growth.chartSummary": "{measure}: {n} mediciones. La última, {value} el {date}, en el {pct}. Los datos también están en la tabla bajo la gráfica.",
+  "growth.showTable": "Ver los datos en una tabla",
+  "growth.tableCaption": "{measure}: mediciones y percentiles OMS, de la más reciente a la más antigua",
+  "growth.percentileCol": "Percentil",
   "growth.disclaimer":
     "Estándares de Crecimiento Infantil de la OMS, solo informativo. Los percentiles no son un diagnóstico; pregunta a tu pediatra cómo interpretarlos.",
 
@@ -241,9 +245,7 @@ export const es: Record<keyof typeof en, string> = {
 
   // backup
   "backup.exportJson": "Exportar respaldo (JSON)",
-  "backup.csvFeedings": "CSV tomas",
-  "backup.csvDiapers": "CSV pañales",
-  "backup.csvGrowth": "CSV crecimiento",
+  "backup.csvTitle": "Exportar una tabla en CSV (para hojas de cálculo)",
   "backup.import": "Importar JSON o CSV",
   "backup.importMode": "Modo de importación",
   "backup.merge": "Combinar",
@@ -295,7 +297,6 @@ export const es: Record<keyof typeof en, string> = {
   "nav.health": "Salud",
   "nav.vaccines": "Vacunas",
   "reminder.kind.vaccine": "Vacunas",
-  "backup.csvVaccines": "CSV vacunas",
   "vaccine.chooseTitle": "¿Qué calendario de vacunación seguimos para {name}?",
   "vaccine.chooseBody": "Elige el que usa tu pediatra. Puedes cambiarlo después y se conservan las dosis que hayas registrado.",
   "vaccine.suggested": "Sugerido para ti",
@@ -403,7 +404,6 @@ export const es: Record<keyof typeof en, string> = {
   "stats.sleepToday": "Sueño hoy",
   "stats.naps": "{n} siestas",
   "stats.oneNap": "1 siesta",
-  "backup.csvSleeps": "CSV sueño",
   "quick.sleep": "Sueño",
   "quick.feedKind": "Tipo",
 
@@ -664,6 +664,17 @@ export const es: Record<keyof typeof en, string> = {
   "tracker.customize": "Personalizar indicadores",
   "tracker.customizeTitle": "Indicadores de inicio",
   "tracker.customizeHint": "Elige hasta tres temporizadores para la parte superior de Inicio. Siempre queda al menos uno.",
+  "tracker.layout": "Diseño",
+  "error.title": "No se pudo cargar esta pantalla",
+  "error.hint": "Tus registros siguen a salvo en este dispositivo. Inténtalo de nuevo o recarga la app.",
+  "error.storageTitle": "No se pudieron abrir tus datos guardados",
+  "error.slowTitle": "Esto está tardando más de lo normal",
+  "error.storageHint":
+    "Tus registros siguen en este dispositivo. Puede pasar si el almacenamiento está lleno, si la navegación privada lo bloquea o mientras otra pestaña de MyBabyLog se actualiza. Cierra las otras pestañas y recarga.",
+  "error.retry": "Reintentar",
+  "error.reload": "Recargar la app",
+  "tracker.layoutRings": "Anillos",
+  "tracker.layoutCompact": "Compacto",
   "tracker.diaperEvery": "Intervalo de cambio de pañal",
   "tracker.napWindow": "Tiempo despierto antes de la siesta",
   "tracker.auto": "Auto",

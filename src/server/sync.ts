@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { guardAppRequest, json, rateLimited } from "./push";
+import { guardAppRequest, json } from "./push";
+import { RATE_RULES, rateLimited } from "./rate-limit";
 import { getSyncStore, hashToken, type SyncStore } from "./sync-store";
 
 const b64url = /^[A-Za-z0-9_-]+$/;
@@ -33,7 +34,7 @@ export async function readBody(request: Request): Promise<unknown | Response> {
 export async function authorize(request: Request, room: string, opts: { mustExist: boolean }): Promise<{ store: SyncStore; tokenHash: string } | Response> {
   const store = getSyncStore();
   if (!store) return json({ error: "sync-not-configured" }, 503);
-  if (rateLimited(request, 600, 10 * 60_000, Date.now(), "sync")) return json({ error: "rate-limited" }, 429, { "retry-after": "60" });
+  if (await rateLimited(request, RATE_RULES.sync)) return json({ error: "rate-limited" }, 429, { "retry-after": "60" });
 
   if (!roomSchema.safeParse(room).success) return json({ error: "invalid-room" }, 400);
   const token = request.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";

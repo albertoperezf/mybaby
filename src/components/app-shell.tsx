@@ -6,7 +6,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useEntryCount, useActiveBaby, useBabies } from "@/db/hooks";
-import { ensureDeviceId, setSetting, useSettings } from "@/db/settings";
+import { db } from "@/db/schema";
+import { detectLocale, ensureDeviceId, setSetting, useSettings } from "@/db/settings";
 import type { Baby, ID, ThemeSetting } from "@/db/types";
 import { Onboarding } from "@/features/onboarding";
 import { QuickLogSheet } from "@/features/feeding/quick-log";
@@ -21,6 +22,7 @@ import { applyTheme } from "@/lib/theme";
 import { useDocumentTitle } from "@/lib/use-document-title";
 import { AppContextProvider, type QuickLogOptions } from "./app-context";
 import { BabyAvatar } from "./baby-avatar";
+import { LoadError, type LoadProblem } from "./load-error";
 import { ThemeToggle } from "./theme-toggle";
 import { ToastProvider, radioKeyDown } from "./ui";
 
@@ -33,6 +35,7 @@ const NAV: { href: string; label: MessageKey; icon: LucideIcon; also?: string[] 
 ];
 
 const isNightHours = (d = new Date()) => d.getHours() >= 21 || d.getHours() < 6;
+const SLOW_LOAD_MS = 8_000;
 
 const ROUTE_TITLES: [string, MessageKey][] = [
   ["/app/log", "nav.log"],
@@ -140,7 +143,41 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (count && count > 0) void requestPersistence();
   }, [count]);
 
-  if (!settings || !babies) return <div className="min-h-dvh" aria-busy="true" />;
+  // Live queries don't surface a database that fails to open, and opening can also stall (for example while
+  // another tab upgrades it). Either way, say so instead of leaving a blank page.
+  const loaded = Boolean(settings && babies);
+  const [problem, setProblem] = useState<LoadProblem | null>(null);
+  const openDb = useCallback(() => {
+    db.open().catch(() => setProblem("storage"));
+  }, []);
+  useEffect(openDb, [openDb]);
+  useEffect(() => {
+    if (loaded) return;
+    const id = setTimeout(() => setProblem((p) => p ?? "slow"), SLOW_LOAD_MS);
+    return () => clearTimeout(id);
+  }, [loaded]);
+
+  if (!settings || !babies) {
+    return problem ? (
+      <I18nProvider locale={detectLocale()}>
+        <main className="min-h-dvh">
+          <LoadError
+            problem={problem}
+            retry={
+              problem === "storage"
+                ? () => {
+                    setProblem(null);
+                    openDb();
+                  }
+                : undefined
+            }
+          />
+        </main>
+      </I18nProvider>
+    ) : (
+      <div className="min-h-dvh" aria-busy="true" />
+    );
+  }
 
   return (
     <I18nProvider locale={settings.locale}>

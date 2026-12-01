@@ -155,6 +155,10 @@ export const en = {
   "growth.empty": "No measurements yet. After each doctor visit, add the numbers and watch the curve grow.",
   "growth.percentile": "percentile",
   "growth.chartLabel": "Growth chart with WHO percentile curves and your baby's measurements",
+  "growth.chartSummary": "{measure}: {n} measurements. Latest {value} on {date}, {pct} percentile. The numbers are also in the table below the chart.",
+  "growth.showTable": "Show the numbers as a table",
+  "growth.tableCaption": "{measure} measurements and WHO percentiles, newest first",
+  "growth.percentileCol": "Percentile",
   "growth.disclaimer":
     "WHO Child Growth Standards, informational only. Percentiles are not a diagnosis; ask your pediatrician how to read them.",
 
@@ -239,9 +243,7 @@ export const en = {
 
   // backup
   "backup.exportJson": "Export backup (JSON)",
-  "backup.csvFeedings": "CSV feedings",
-  "backup.csvDiapers": "CSV diapers",
-  "backup.csvGrowth": "CSV growth",
+  "backup.csvTitle": "Export one table as CSV (for spreadsheets)",
   "backup.import": "Import JSON or CSV",
   "backup.importMode": "Import mode",
   "backup.merge": "Merge",
@@ -293,7 +295,6 @@ export const en = {
   "nav.health": "Health",
   "nav.vaccines": "Vaccines",
   "reminder.kind.vaccine": "Vaccines",
-  "backup.csvVaccines": "CSV vaccines",
   "vaccine.chooseTitle": "Which vaccine schedule should we follow for {name}?",
   "vaccine.chooseBody": "Pick the one your pediatrician uses. You can change it later and the doses you recorded are kept.",
   "vaccine.suggested": "Suggested for you",
@@ -401,7 +402,6 @@ export const en = {
   "stats.sleepToday": "Sleep today",
   "stats.naps": "{n} naps",
   "stats.oneNap": "1 nap",
-  "backup.csvSleeps": "CSV sleeps",
   "quick.sleep": "Sleep",
   "quick.feedKind": "Type",
 
@@ -662,6 +662,17 @@ export const en = {
   "tracker.customize": "Customize trackers",
   "tracker.customizeTitle": "Home trackers",
   "tracker.customizeHint": "Pick up to three timers for the top of Home. At least one stays on.",
+  "tracker.layout": "Layout",
+  "error.title": "This screen couldn't load",
+  "error.hint": "Your entries are safe on this device. Try again, or reload the app.",
+  "error.storageTitle": "Couldn't open your saved data",
+  "error.slowTitle": "This is taking longer than usual",
+  "error.storageHint":
+    "Your entries stay on this device. This can happen when storage is full, when private browsing blocks storage, or while another MyBabyLog tab is updating. Close other tabs and reload.",
+  "error.retry": "Try again",
+  "error.reload": "Reload app",
+  "tracker.layoutRings": "Rings",
+  "tracker.layoutCompact": "Compact",
   "tracker.diaperEvery": "Diaper change interval",
   "tracker.napWindow": "Awake time before a nap",
   "tracker.auto": "Auto",

@@ -2,6 +2,7 @@ import { ulid } from "ulid";
 import { db } from "@/db/schema";
 import { stamp, updateBaby } from "@/db/repo";
 import type { Baby, ID, Vaccine, VaccineScheduleId } from "@/db/types";
+import { nextVersion } from "@/lib/clock";
 import { buildDoses, rebaseDoses } from "./logic";
 import { SCHEDULES } from "./schedule-data";
 
@@ -17,7 +18,10 @@ export async function applySchedule(baby: Pick<Baby, "id" | "birthDate">, schedu
   const keep = existing.filter((v) => v.givenOn || v.skippedOn || v.scheduleId === "custom");
   const now = Date.now();
   const drop = existing.filter((v) => !keep.includes(v));
-  if (drop.length) await db.vaccines.bulkUpdate(drop.map((v) => ({ key: v.id, changes: { deletedAt: now, updatedAt: now } })));
+  if (drop.length) {
+    const updatedAt = nextVersion(now);
+    await db.vaccines.bulkUpdate(drop.map((v) => ({ key: v.id, changes: { deletedAt: now, updatedAt } })));
+  }
   if (schedule === "none") return;
 
   const taken = new Set(keep.map((v) => v.code));
@@ -42,24 +46,24 @@ export async function markGiven(id: ID, input: GivenInput): Promise<void> {
     lot: input.lot?.trim() || undefined,
     provider: input.provider?.trim() || undefined,
     note: input.note?.trim() || undefined,
-    updatedAt: Date.now(),
+    updatedAt: nextVersion(),
   });
 }
 
 export async function unmarkGiven(id: ID): Promise<void> {
-  await db.vaccines.update(id, { givenOn: undefined, lot: undefined, provider: undefined, updatedAt: Date.now() });
+  await db.vaccines.update(id, { givenOn: undefined, lot: undefined, provider: undefined, updatedAt: nextVersion() });
 }
 
 export async function skipDose(id: ID, skippedOn: string, note?: string): Promise<void> {
-  await db.vaccines.update(id, { skippedOn, givenOn: undefined, note: note?.trim() || undefined, updatedAt: Date.now() });
+  await db.vaccines.update(id, { skippedOn, givenOn: undefined, note: note?.trim() || undefined, updatedAt: nextVersion() });
 }
 
 export async function unskipDose(id: ID): Promise<void> {
-  await db.vaccines.update(id, { skippedOn: undefined, updatedAt: Date.now() });
+  await db.vaccines.update(id, { skippedOn: undefined, updatedAt: nextVersion() });
 }
 
 export async function setDueDate(id: ID, dueOn: string | undefined): Promise<void> {
-  await db.vaccines.update(id, { dueOn, updatedAt: Date.now() });
+  await db.vaccines.update(id, { dueOn, updatedAt: nextVersion() });
 }
 
 export interface CustomInput {
@@ -91,17 +95,17 @@ export async function addCustomDose(babyId: ID, input: CustomInput): Promise<Vac
 
 export async function deleteCustomDose(id: ID): Promise<void> {
   const now = Date.now();
-  await db.vaccines.update(id, { deletedAt: now, updatedAt: now });
+  await db.vaccines.update(id, { deletedAt: now, updatedAt: nextVersion(now) });
 }
 
 export async function restoreDose(id: ID): Promise<void> {
-  await db.vaccines.update(id, { deletedAt: undefined, updatedAt: Date.now() });
+  await db.vaccines.update(id, { deletedAt: undefined, updatedAt: nextVersion() });
 }
 
 /** After a birth-date change: moves untouched doses to match. */
 export async function rebaseForBaby(baby: Pick<Baby, "id" | "birthDate" | "vaccineSchedule">): Promise<void> {
   if (!baby.vaccineSchedule || baby.vaccineSchedule === "none") return;
   const changes = rebaseDoses(await live(baby.id), SCHEDULES[baby.vaccineSchedule], baby.birthDate);
-  const now = Date.now();
-  await db.vaccines.bulkUpdate([...changes.entries()].map(([key, c]) => ({ key, changes: { ...c, updatedAt: now } })));
+  const updatedAt = nextVersion();
+  await db.vaccines.bulkUpdate([...changes.entries()].map(([key, c]) => ({ key, changes: { ...c, updatedAt } })));
 }

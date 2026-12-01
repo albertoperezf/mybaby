@@ -104,7 +104,7 @@ export default function MilestonesPage() {
         })}
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
         <div className="flex min-w-0 flex-col gap-5">
           {/* Progress summary card */}
           <Card className="flex flex-col gap-3 !border-growth/35 !bg-growth-tint/50">
@@ -198,12 +198,12 @@ export default function MilestonesPage() {
         {/* Sidebar: print, CSV, source & disclaimer */}
         <div className="flex flex-col gap-4 print:hidden">
           <Card className="flex flex-col gap-3">
-            <div className="grid grid-cols-2 gap-2">
-              <Button onClick={() => window.print()}>
+            <div className="flex flex-wrap gap-2">
+              <Button className="flex-1 whitespace-nowrap" onClick={() => window.print()}>
                 <Printer aria-hidden className="size-4" />
                 {t("milestone.print")}
               </Button>
-              <Button onClick={exportCsv}>
+              <Button className="flex-1 whitespace-nowrap" onClick={exportCsv}>
                 <Download aria-hidden className="size-4" />
                 {t("backup.csvMilestones")}
               </Button>

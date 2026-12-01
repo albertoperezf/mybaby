@@ -38,17 +38,6 @@ export const qstashClient = (cfg: PushServerConfig) => new Client({ token: cfg.q
 export const qstashReceiver = (cfg: PushServerConfig) =>
   new Receiver({ currentSigningKey: cfg.currentSigningKey, nextSigningKey: cfg.nextSigningKey });
 
-// Best-effort per-instance throttle; the real guard is that each request can only schedule alerts to a push endpoint.
-const hits = new Map<string, number[]>();
-export function rateLimited(request: Request, limit = 60, windowMs = 10 * 60_000, now = Date.now(), bucket = "push"): boolean {
-  const ip = `${bucket}:${request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown"}`;
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < windowMs);
-  recent.push(now);
-  hits.set(ip, recent);
-  if (hits.size > 5000) hits.clear();
-  return recent.length > limit;
-}
-
 export const json = (body: unknown, status = 200, extraHeaders?: Record<string, string>) =>
   new Response(JSON.stringify(body), {
     status,

@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Archive, ChevronDown, Download, HardDriveDownload, Lock, Pencil, Plus, Share2, ShieldCheck, Trash2, Upload } from "lucide-react";
+import { Archive, ChevronDown, Download, FileSpreadsheet, HardDriveDownload, Lock, Pencil, Plus, Share2, ShieldCheck, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useApp } from "@/components/app-context";
@@ -20,7 +20,7 @@ import { ShortcutsSection } from "@/features/shortcuts/shortcuts-section";
 import { TrackersEditor } from "@/features/home/trackers-editor";
 import { rebaseForBaby } from "@/features/vaccines/repo";
 import { shouldShowVitaminD } from "@/features/vitamind/logic";
-import { useLocale, useT } from "@/i18n";
+import { useLocale, useT, type MessageKey } from "@/i18n";
 import { readStorageStatus, requestPersistence, type StorageStatus } from "@/lib/pwa";
 import { formatDayTime, toDateInput } from "@/lib/time";
 import { formatLength, formatWeight } from "@/lib/units";
@@ -44,6 +44,18 @@ function BabyMeasureSummary({ babyId, unit }: { babyId: string; unit: "imperial"
   if (parts.length === 0) return null;
   return <p className="mt-0.5 text-xs text-muted">{parts.join(" · ")}</p>;
 }
+
+type CsvKind = "feedings" | "diapers" | "measurements" | "vaccines" | "sleeps" | "medications" | "visits" | "milestones";
+const CSV_EXPORTS: [CsvKind, MessageKey][] = [
+  ["feedings", "stats.feedings"],
+  ["diapers", "stats.diapers"],
+  ["sleeps", "timer.sleep"],
+  ["measurements", "nav.growth"],
+  ["vaccines", "nav.vaccines"],
+  ["medications", "nav.meds"],
+  ["visits", "nav.visits"],
+  ["milestones", "nav.milestones"],
+];
 
 /** Collapsible accordion card on mobile (< lg); always expanded regular card on desktop. */
 function MobileAccordionCard({
@@ -92,7 +104,7 @@ function MobileAccordionCard({
       {subtitle && <p className="mt-2 text-sm text-muted lg:mt-0">{subtitle}</p>}
 
       {/* Content: toggled on mobile, always shown on desktop */}
-      <div className={clsx(open ? "mt-4 flex flex-col" : "hidden lg:flex lg:flex-col", gapClass, "lg:mt-2")}>
+      <div className={clsx(open ? "mt-4 flex flex-col" : "hidden lg:flex lg:flex-col", gapClass, "@container lg:mt-2")}>
         {children}
       </div>
     </Card>
@@ -162,7 +174,7 @@ export default function SettingsPage() {
     }
   }
 
-  async function exportCsv(kind: "feedings" | "diapers" | "measurements" | "vaccines" | "sleeps" | "medications" | "visits" | "milestones") {
+  async function exportCsv(kind: CsvKind) {
     const [{ buildCsv, backupFilename }, { saveFile }] = await Promise.all([
       import("@/features/backup/export"),
       import("@/features/backup/save-file"),
@@ -407,25 +419,28 @@ export default function SettingsPage() {
               <Download aria-hidden className="size-5" />
               {t("backup.exportJson")}
             </Button>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <Button onClick={() => setExportSheet("encrypt")}>
+            <div className="grid grid-cols-1 gap-2 @md:grid-cols-2">
+              <Button className="px-4 text-sm" onClick={() => setExportSheet("encrypt")}>
                 <Lock aria-hidden className="size-4" />
                 {t("backup.exportEncrypted")}
               </Button>
-              <Button onClick={() => setExportSheet("share")}>
+              <Button className="px-4 text-sm" onClick={() => setExportSheet("share")}>
                 <Share2 aria-hidden className="size-4" />
                 {t("backup.shareCaregiver")}
               </Button>
             </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <Button onClick={() => exportCsv("feedings")}>{t("backup.csvFeedings")}</Button>
-              <Button onClick={() => exportCsv("diapers")}>{t("backup.csvDiapers")}</Button>
-              <Button onClick={() => exportCsv("sleeps")}>{t("backup.csvSleeps")}</Button>
-              <Button onClick={() => exportCsv("measurements")}>{t("backup.csvGrowth")}</Button>
-              <Button onClick={() => exportCsv("vaccines")}>{t("backup.csvVaccines")}</Button>
-              <Button onClick={() => exportCsv("medications")}>{t("backup.csvMeds")}</Button>
-              <Button onClick={() => exportCsv("visits")}>{t("backup.csvVisits")}</Button>
-              <Button onClick={() => exportCsv("milestones")}>{t("backup.csvMilestones")}</Button>
+            <div role="group" aria-labelledby="csv-export-title" className="flex flex-col gap-2">
+              <p id="csv-export-title" className="flex items-center gap-1.5 text-xs font-semibold text-muted">
+                <FileSpreadsheet aria-hidden className="size-4" />
+                {t("backup.csvTitle")}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {CSV_EXPORTS.map(([kind, label]) => (
+                  <Button key={kind} className="min-h-11 whitespace-nowrap px-3.5 text-sm" onClick={() => exportCsv(kind)}>
+                    {t(label)}
+                  </Button>
+                ))}
+              </div>
             </div>
 
             <hr className="border-line" />

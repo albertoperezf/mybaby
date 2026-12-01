@@ -45,7 +45,7 @@ export function Button({ variant = "secondary", size = "md", className, type = "
     <button
       type={type}
       className={clsx(
-        "inline-flex select-none items-center justify-center gap-2 rounded-2xl transition active:scale-[0.97] disabled:opacity-50",
+        "inline-flex select-none items-center justify-center gap-2 rounded-2xl transition active:scale-[0.97] disabled:opacity-50 [&_svg]:shrink-0",
         variants[variant],
         sizes[size],
         className,

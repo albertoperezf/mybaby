@@ -131,7 +131,7 @@ export function VitaminDCard({ medications, now }: { medications: Medication[]; 
       </div>
 
       {/* 7-day consistency strip */}
-      <div className="flex items-center justify-between gap-2 rounded-2xl bg-surface2 px-3 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 rounded-2xl bg-surface2 px-3 py-2.5">
         <div className="flex items-center gap-1.5 sm:gap-2" aria-hidden>
           {week.days.map((d, idx) => {
             const isToday = idx === week.days.length - 1;
@@ -154,7 +154,7 @@ export function VitaminDCard({ medications, now }: { medications: Medication[]; 
             );
           })}
         </div>
-        <div className="text-right text-xs font-bold text-muted">
+        <div className="ml-auto whitespace-nowrap text-right text-xs font-bold text-muted">
           <p>{t("vitD.weekSummary", { n: week.daysGiven })}</p>
           {week.streak >= 2 && <p className="text-growth-ink">{t("vitD.streak", { n: week.streak })}</p>}
         </div>

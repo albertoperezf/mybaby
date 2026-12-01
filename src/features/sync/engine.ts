@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type { AppDB } from "@/db/schema";
 import type { ID, Share, SyncKnown } from "@/db/types";
 import { babySchema, diaperSchema, feedingSchema, measurementSchema, medicationSchema, milestoneSchema, sleepSchema, vaccineSchema, visitSchema } from "@/db/zod";
+import { observeVersion } from "@/lib/clock";
 import { decryptPayload, deriveKeys, encryptPayload, newSecret, rowKey, type SyncKeys } from "./crypto";
 import { SyncHttpError, type Transport, type WireItem } from "./api";
 
@@ -151,7 +152,10 @@ export function createSyncEngine({ db, transport, deviceId }: EngineDeps) {
         if (item.d === me) continue;
         try {
           const parsed = parsePayload(await decryptPayload(keys, item.k, item.iv, item.ct), share.babyId);
-          if (parsed) rows.push(parsed);
+          if (parsed) {
+            rows.push(parsed);
+            observeVersion(parsed.row.updatedAt);
+          }
         } catch {
           // Not decryptable with this secret: ignore it rather than fail the whole sync.
         }

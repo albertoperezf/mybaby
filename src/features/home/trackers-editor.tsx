@@ -18,6 +18,18 @@ export function TrackersEditor() {
 
   return (
     <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1.5">
+        <p className="text-xs font-semibold text-muted">{t("tracker.layout")}</p>
+        <Segmented
+          label={t("tracker.layout")}
+          value={settings.heroLayout}
+          onChange={(v) => void setSetting("heroLayout", v)}
+          options={[
+            { value: "rings", label: t("tracker.layoutRings") },
+            { value: "compact", label: t("tracker.layoutCompact") },
+          ]}
+        />
+      </div>
       <p className="text-sm text-muted">{t("tracker.customizeHint")}</p>
       {HOME_TRACKERS.map((id: HomeTracker) => {
         const on = active.includes(id);

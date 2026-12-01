@@ -17,6 +17,7 @@ import {
 } from "@/db/zod";
 import { SCHEDULES } from "@/features/vaccines/schedule-data";
 import { applyQuietHours, nextOccurrence } from "@/features/reminders/schedule";
+import { nextVersion } from "@/lib/clock";
 import { deviceTz } from "@/lib/time";
 import { trackFeature } from "@/lib/telemetry";
 import { ozToMl } from "@/lib/units";
@@ -160,7 +161,7 @@ export async function importCsvText(text: string, fallbackBabyId: ID): Promise<I
 
   const now = Date.now();
   const device = await deviceId();
-  const base = { createdAt: now, updatedAt: now, deviceId: device };
+  const base = { createdAt: now, updatedAt: nextVersion(now), deviceId: device };
   const invalid: number[] = [];
   const records: Row[] = [];
 
