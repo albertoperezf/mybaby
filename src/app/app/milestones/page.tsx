@@ -5,7 +5,7 @@ import { Check, Download, ExternalLink, Pencil, Printer, Sparkles } from "lucide
 import { useMemo, useState } from "react";
 import { useApp, useNow } from "@/components/app-context";
 import { HealthTabs } from "@/components/health-tabs";
-import { Button, Card, PageTitle, SectionTitle, useToast } from "@/components/ui";
+import { Button, Card, PageTitle, SectionTitle, radioKeyDown, useToast } from "@/components/ui";
 import { useMilestones } from "@/db/hooks";
 import { backupFilename, buildCsv } from "@/features/backup/export";
 import { saveFile } from "@/features/backup/save-file";
@@ -74,6 +74,7 @@ export default function MilestonesPage() {
       <div
         role="radiogroup"
         aria-label={t("milestone.title")}
+        onKeyDown={(e) => radioKeyDown(e, [...MILESTONE_STAGES], stage, setSelectedStage)}
         className="mb-4 flex gap-2 overflow-x-auto pb-1 print:hidden"
       >
         {MILESTONE_STAGES.map((m) => {
@@ -85,6 +86,7 @@ export default function MilestonesPage() {
               type="button"
               role="radio"
               aria-checked={active}
+              tabIndex={active ? 0 : -1}
               onClick={() => setSelectedStage(m)}
               className={clsx(
                 "flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-bold transition",

@@ -6,7 +6,15 @@ z.config({ jitless: true });
 
 const id = z.string().min(1).max(64);
 const ts = z.number().int().nonnegative();
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+/** A real calendar date: "2026-02-31" is rejected rather than silently rolled into March. */
+const isoDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((s) => {
+    const [y, m, d] = s.split("-").map(Number);
+    const date = new Date(Date.UTC(y, m - 1, d));
+    return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+  });
 const tz = z.string().min(1).max(64);
 const note = z.string().max(2000).optional();
 
@@ -76,7 +84,7 @@ export const sleepSchema = z.object({ ...owned, startedAt: ts, endedAt: ts.optio
 export const medicationSchema = z.object({
   ...owned,
   name: z.string().min(1).max(120),
-  dose: z.number().nonnegative(),
+  dose: z.number().nonnegative().max(10_000),
   unit: z.string().max(20),
   at: ts,
   tz,
@@ -128,7 +136,7 @@ export const milestoneSchema = z.object({
   note,
 });
 
-const hm = z.string().regex(/^\d{2}:\d{2}$/);
+const hm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 export const scheduleSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("once"), at: ts }),
   z.object({ type: z.literal("interval"), everyMin: z.number().int().positive().max(7 * 24 * 60) }),

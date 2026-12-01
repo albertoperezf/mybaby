@@ -49,7 +49,7 @@ function ShareRow({ baby, share, enabled }: { baby: Baby; share?: Share; enabled
 
       {share && (
         <>
-          <p className="text-sm text-muted">
+          <p role="status" className="text-sm text-muted">
             {t(`sharing.status.${share.state}` as "sharing.status.ok")}
             {share.state === "ok" && share.lastSyncAt ? ` · ${t("sharing.lastSync", { at: formatDayTime(share.lastSyncAt, locale) })}` : ""}
           </p>
@@ -77,14 +77,18 @@ function ShareRow({ baby, share, enabled }: { baby: Baby; share?: Share; enabled
                     aria-label={t("sharing.invite")}
                     value={link}
                     onFocus={(e) => e.currentTarget.select()}
-                    className="min-h-12 w-full rounded-2xl border border-line bg-surface px-3 text-sm"
+                    className="min-h-12 w-full rounded-2xl border border-control bg-surface px-3 text-sm"
                   />
                   <p className="text-sm text-muted">{t("sharing.inviteHint", { name: baby.name })}</p>
                   <div className="flex flex-wrap gap-2">
                     <Button
                       onClick={async () => {
-                        await navigator.clipboard.writeText(link);
-                        toast.show({ message: t("sharing.copied") });
+                        try {
+                          await navigator.clipboard.writeText(link);
+                          toast.show({ message: t("sharing.copied") });
+                        } catch {
+                          toast.show({ message: t("common.copyFailed") });
+                        }
                       }}
                     >
                       {t("sharing.copy")}

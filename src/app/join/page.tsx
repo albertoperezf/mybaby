@@ -13,6 +13,7 @@ import { isValidSecret } from "@/features/sync/crypto";
 import { sync } from "@/features/sync/runtime";
 import type { JoinPreview } from "@/features/sync/engine";
 import { I18nProvider, useT } from "@/i18n";
+import { useDocumentTitle } from "@/lib/use-document-title";
 
 const readSecret = () => {
   const s = new URLSearchParams(window.location.hash.slice(1)).get("s") ?? "";
@@ -27,6 +28,8 @@ function Join({ secret, needsDisclaimer }: { secret: string | null; needsDisclai
   const [accepted, setAccepted] = useState(!needsDisclaimer);
   const [joining, setJoining] = useState(false);
   const already = useLiveQuery(() => (preview ? db.shares.get(preview.babyId) : undefined), [preview?.babyId]);
+  const heading = preview ? t("join.title", { name: preview.name }) : t("join.checking");
+  useDocumentTitle(heading);
 
   useEffect(() => {
     if (!secret) return;
@@ -58,7 +61,7 @@ function Join({ secret, needsDisclaimer }: { secret: string | null; needsDisclai
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col gap-5 px-4 pb-8 pt-[calc(env(safe-area-inset-top)+1.5rem)]">
       <header className="flex items-center gap-4">
         <MoonIllustration />
-        <h1 className="text-3xl font-extrabold tracking-tight">{preview ? t("join.title", { name: preview.name }) : t("join.checking")}</h1>
+        <h1 className="min-w-0 break-words text-3xl font-extrabold tracking-tight">{heading}</h1>
       </header>
 
       {error && (
@@ -101,6 +104,10 @@ function Join({ secret, needsDisclaimer }: { secret: string | null; needsDisclai
 
 export default function JoinPage() {
   const settings = useSettings();
+  const locale = settings?.locale;
+  useEffect(() => {
+    if (locale) document.documentElement.lang = locale;
+  }, [locale]);
   if (!settings) return <div className="min-h-dvh" aria-busy="true" />;
   return (
     <I18nProvider locale={settings.locale}>

@@ -55,3 +55,8 @@ export function nextFeedingFire(lastFeedingAt: number, everyMin: number, quiet?:
 export function isDue(r: Reminder, now: number): boolean {
   return r.enabled && !r.deletedAt && r.nextFireAt !== undefined && r.nextFireAt <= now;
 }
+
+/** Reminders for an archived or deleted baby stay quiet; general reminders (no baby) always count. */
+export function forActiveBaby(r: Reminder, activeBabyIds: ReadonlySet<string>): boolean {
+  return r.babyId === undefined || activeBabyIds.has(r.babyId);
+}

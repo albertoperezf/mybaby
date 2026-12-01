@@ -11,6 +11,8 @@ import type { QuietHours, Reminder } from "@/db/types";
 import {
   configureFeedingReminder,
   deleteReminder,
+  reapplyQuietHours,
+  restoreReminder,
   setReminderEnabled,
 } from "@/features/reminders/actions";
 import { reminderTitle } from "@/features/reminders/engine";
@@ -78,11 +80,16 @@ export default function RemindersPage() {
 
   async function remove(r: Reminder) {
     await deleteReminder(r.id);
-    toast.show({ message: t("common.deleted") });
+    toast.show({ message: t("common.deleted"), actionLabel: t("common.undo"), onAction: () => restoreReminder(r) });
   }
 
   const quiet = settings.quietHours;
-  const setQuiet = (patch: Partial<QuietHours>) => setSetting("quietHours", { ...quiet, ...patch });
+  const setQuiet = async (patch: Partial<QuietHours>) => {
+    // A cleared time field gives ""; keep the previous valid time instead of saving it.
+    if (patch.start === "" || patch.end === "") return;
+    await setSetting("quietHours", { ...quiet, ...patch });
+    await reapplyQuietHours();
+  };
 
   return (
     <div>

@@ -52,17 +52,37 @@ export function averageIntervalMin(feedings: Feeding[], maxGapMin = 12 * 60): nu
 }
 
 /** Seconds slept inside each logical day of `days` (a sleep crossing midnight counts toward both days). */
+/** Sleep periods as non-overlapping [start, end] spans (a running sleep ends at `now`), so overlapping entries aren't counted twice. */
+export function mergedSleepSpans(sleeps: Sleep[], now: number): [number, number][] {
+  const spans = sleeps
+    .map((s): [number, number] => [s.startedAt, Math.min(s.endedAt ?? now, now)])
+    .filter(([a, b]) => b > a)
+    .sort((x, y) => x[0] - y[0]);
+  const out: [number, number][] = [];
+  for (const span of spans) {
+    const last = out[out.length - 1];
+    if (last && span[0] <= last[1]) last[1] = Math.max(last[1], span[1]);
+    else out.push([...span]);
+  }
+  return out;
+}
+
+/** Milliseconds of `spans` that fall inside [from, to). */
+export function overlapMs(spans: [number, number][], from: number, to: number): number {
+  let ms = 0;
+  for (const [a, b] of spans) {
+    const lo = Math.max(a, from);
+    const hi = Math.min(b, to);
+    if (hi > lo) ms += hi - lo;
+  }
+  return ms;
+}
+
 export function sleepSecondsByDay(sleeps: Sleep[], days: DaySummary[], opts: { tz: string; now: number }): number[] {
+  const spans = mergedSleepSpans(sleeps, opts.now);
   return days.map((day, i) => {
     const end = days[i + 1]?.start ?? addLogicalDays(day.start, opts.tz, 1);
-    let ms = 0;
-    for (const s of sleeps) {
-      const sleepEnd = s.endedAt ?? opts.now;
-      const from = Math.max(s.startedAt, day.start);
-      const to = Math.min(sleepEnd, end, opts.now);
-      if (to > from) ms += to - from;
-    }
-    return Math.round(ms / 1000);
+    return Math.round(overlapMs(spans, day.start, end) / 1000);
   });
 }
 
@@ -72,19 +92,9 @@ export function averageDailyMl(days: DaySummary[]): number | null {
   return withData.length ? withData.reduce((a, d) => a + d.ml, 0) / withData.length : null;
 }
 
-/** Total sleep seconds and session count overlapping `[dayStart, now]`. */
+/** Total sleep seconds (overlaps counted once) and session count overlapping `[dayStart, now]`. */
 export function summarizeSleepToday(sleeps: Sleep[], dayStart: number, now: number): { totalSec: number; count: number } {
-  let totalMs = 0;
-  let count = 0;
-  for (const s of sleeps) {
-    const end = s.endedAt ?? now;
-    if (end <= dayStart || s.startedAt >= now) continue;
-    const clampedStart = Math.max(s.startedAt, dayStart);
-    const clampedEnd = Math.min(end, now);
-    if (clampedEnd > clampedStart) {
-      totalMs += clampedEnd - clampedStart;
-      count += 1;
-    }
-  }
+  const count = sleeps.filter((s) => (s.endedAt ?? now) > dayStart && s.startedAt < now && Math.min(s.endedAt ?? now, now) > Math.max(s.startedAt, dayStart)).length;
+  const totalMs = overlapMs(mergedSleepSpans(sleeps, now), dayStart, now);
   return { totalSec: Math.round(totalMs / 1000), count };
 }

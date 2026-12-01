@@ -54,3 +54,27 @@ export const json = (body: unknown, status = 200, extraHeaders?: Record<string, 
     status,
     headers: { "content-type": "application/json", "cache-control": "no-store", ...extraHeaders },
   });
+
+/**
+ * For endpoints only the app itself calls: rejects other sites (a foreign Origin), non-JSON bodies
+ * (which would let a cross-site form or text/plain request skip the CORS preflight) and oversized
+ * bodies before reading them.
+ */
+export function guardAppRequest(request: Request, maxBytes: number, opts: { body?: boolean } = {}): Response | null {
+  const origin = request.headers.get("origin");
+  if (origin) {
+    let sameHost = false;
+    try {
+      sameHost = new URL(origin).host === (request.headers.get("host") ?? new URL(request.url).host);
+    } catch {
+      sameHost = false;
+    }
+    if (!sameHost) return json({ error: "forbidden-origin" }, 403);
+  }
+  if (opts.body !== false) {
+    if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) return json({ error: "unsupported-media-type" }, 415);
+    const length = Number(request.headers.get("content-length") ?? "0");
+    if (length > maxBytes) return json({ error: "too-large" }, 413);
+  }
+  return null;
+}

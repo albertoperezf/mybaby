@@ -2,17 +2,17 @@
 
 import clsx from "clsx";
 import { Bell, Check, ChevronDown, ChevronUp, EyeOff, Sun } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useApp } from "@/components/app-context";
 import { Button, Card, Switch, useToast } from "@/components/ui";
-import { useReminders } from "@/db/hooks";
+import { useLatestMedication, useReminders } from "@/db/hooks";
 import { addMedication, softDelete, updateBaby } from "@/db/repo";
 import type { Medication } from "@/db/types";
 import { formatDose, translateMedUnit } from "@/features/medications/logic";
 import { useLocale, useT } from "@/i18n";
 import { trackFeature } from "@/lib/telemetry";
 import { deviceTz, formatClock, toDateInput } from "@/lib/time";
-import { defaultVitaminDDose, shouldShowVitaminD, vitaminDWeek } from "./logic";
+import { defaultVitaminDDose, isVitaminD, shouldShowVitaminD, vitaminDWeek } from "./logic";
 import { findVitaminDReminder, setVitaminDReminder } from "./reminder";
 
 export function VitaminDCard({ medications, now }: { medications: Medication[]; now: number }) {
@@ -32,16 +32,21 @@ export function VitaminDCard({ medications, now }: { medications: Medication[]; 
     [medications, tz, settings.dayStartHour, now],
   );
   const dosePref = useMemo(() => defaultVitaminDDose(medications), [medications]);
+  const latestDose = useLatestMedication(baby.id, isVitaminD);
+  const giving = useRef(false);
 
   if (!visible) return null;
 
-  const doseText = formatDose(dosePref.dose, translateMedUnit(dosePref.unit, t));
+  const preferred = latestDose ? { dose: latestDose.dose, unit: latestDose.unit } : dosePref;
+  const doseText = formatDose(preferred.dose, translateMedUnit(preferred.unit, t));
   const reminder = findVitaminDReminder(reminders, baby.id);
   const reminderOn = Boolean(reminder?.enabled);
 
   const weekdayFormatter = new Intl.DateTimeFormat(locale, { weekday: "narrow" });
 
   async function giveToday() {
+    if (giving.current) return;
+    giving.current = true;
     if (typeof navigator !== "undefined" && "vibrate" in navigator) {
       try {
         navigator.vibrate(12);
@@ -51,8 +56,10 @@ export function VitaminDCard({ medications, now }: { medications: Medication[]; 
     }
     const row = await addMedication(baby.id, {
       name: t("med.preset.vitD"),
-      dose: dosePref.dose,
-      unit: dosePref.unit,
+      dose: preferred.dose,
+      unit: preferred.unit,
+    }).finally(() => {
+      giving.current = false;
     });
     trackFeature("vitamin_d_logged");
     toast.show({
@@ -125,7 +132,7 @@ export function VitaminDCard({ medications, now }: { medications: Medication[]; 
 
       {/* 7-day consistency strip */}
       <div className="flex items-center justify-between gap-2 rounded-2xl bg-surface2 px-3 py-2.5">
-        <div className="flex items-center gap-1.5 sm:gap-2" aria-label={t("vitD.weekSummary", { n: week.daysGiven })}>
+        <div className="flex items-center gap-1.5 sm:gap-2" aria-hidden>
           {week.days.map((d, idx) => {
             const isToday = idx === week.days.length - 1;
             const dayLetter = weekdayFormatter.format(new Date(d.start));

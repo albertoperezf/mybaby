@@ -2,6 +2,7 @@ import { db } from "@/db/schema";
 import { getSetting, setSetting } from "@/db/settings";
 import { trackFeature } from "@/lib/telemetry";
 import type { QuietHours, Reminder } from "@/db/types";
+import { forActiveBaby } from "@/features/reminders/schedule";
 import { MAX_ITEMS_PER_REQUEST, upcomingFireTimes } from "./occurrences";
 
 export interface PushConfig {
@@ -126,7 +127,11 @@ async function syncOnce() {
   }
   const quiet = (await getSetting("quietHours")) ?? DEFAULT_QUIET;
   const now = Date.now();
-  for (const r of await db.reminders.toArray()) await syncReminder(r, sub, quiet, now);
+  const active = new Set((await db.babies.toArray()).filter((b) => !b.archivedAt && !b.deletedAt).map((b) => b.id));
+  for (const r of await db.reminders.toArray()) {
+    // An archived baby's reminders get no pushes (and pending ones are cancelled).
+    await syncReminder(forActiveBaby(r, active) ? r : { ...r, enabled: false }, sub, quiet, now);
+  }
 }
 
 let running: Promise<void> | null = null;

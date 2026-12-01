@@ -22,8 +22,9 @@ import {
   TrendingUp,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { radioKeyDown } from "@/components/ui";
 import type { Locale } from "@/db/types";
 import { BRAND } from "@/lib/brand";
 import { LANDING_COPY } from "./landing-content";
@@ -107,6 +108,10 @@ export function LandingPage() {
   const [locale, setLocale] = useState<Locale>("en");
   const c = LANDING_COPY[locale];
 
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
   return (
     <div className="min-h-dvh bg-bg text-fg">
       {/* Top navigation */}
@@ -123,13 +128,21 @@ export function LandingPage() {
         </span>
 
         <div className="flex items-center gap-2">
-          <div role="radiogroup" aria-label="Language" className="inline-flex rounded-full border border-line bg-surface p-0.5">
+          <div
+            role="radiogroup"
+            aria-label={locale === "es" ? "Idioma" : "Language"}
+            onKeyDown={(e) => radioKeyDown(e, ["en", "es"] as Locale[], locale, setLocale)}
+            className="inline-flex rounded-full border border-line bg-surface p-0.5"
+          >
             {(["en", "es"] as const).map((lang) => (
               <button
                 key={lang}
                 type="button"
                 role="radio"
+                lang={lang}
+                aria-label={lang === "en" ? "English" : "Español"}
                 aria-checked={locale === lang}
+                tabIndex={locale === lang ? 0 : -1}
                 onClick={() => setLocale(lang)}
                 className={clsx(
                   "min-h-9 min-w-10 rounded-full px-2.5 text-xs font-extrabold uppercase transition",

@@ -13,6 +13,7 @@
   --color-surface: var(--surface);
   --color-surface2: var(--surface-2);
   --color-line: var(--border);
+  --color-control: var(--control);
   --color-fg: var(--fg);
   --color-muted: var(--muted);
   --color-primary: var(--primary);
@@ -51,6 +52,8 @@
   --surface: #ffffff;
   --surface-2: #fbeee1;
   --border: #e6d2bd;
+  /* Outlines of inputs and switches: >= 3:1 against bg, surface and surface-2 (WCAG 1.4.11). */
+  --control: #9a7f6c;
   --fg: #2b1d17;
   --muted: #6e574b;
   --primary: #c2492b;
@@ -84,6 +87,7 @@
   --surface: #1f1b2e;
   --surface-2: #2a2540;
   --border: #433b5e;
+  --control: #7d72a0;
   --fg: #f3eefa;
   --muted: #b5abca;
   --primary: #ffb38a;
@@ -117,6 +121,7 @@
   --surface: #140a09;
   --surface-2: #200f0d;
   --border: #4a2622;
+  --control: #9a5545;
   --fg: #e8a58f;
   --muted: #b98270;
   --primary: #e8754a;
@@ -151,6 +156,13 @@ html {
   overflow-x: clip;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Keep keyboard focus clear of the fixed bottom navigation and quick-log button on phones. */
+@media (max-width: 1023.98px) {
+  html {
+    scroll-padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
+  }
 }
 
 body {
@@ -288,6 +300,7 @@ dialog.sheet::backdrop {
     --surface: #fff;
     --surface-2: #fff;
     --border: #999;
+    --control: #666;
     --fg: #000;
     --muted: #333;
     --feed-tint: #fff;

@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { Check, Droplets, Heart, Milk, Moon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Locale } from "@/db/types";
+import { radioKeyDown } from "@/components/ui";
 import { LANDING_COPY } from "./landing-content";
 
 type PreviewTheme = "light" | "dark" | "night";
@@ -103,6 +104,7 @@ export function PhonePreview({ locale }: { locale: Locale }) {
       <div
         role="radiogroup"
         aria-label={copy.themeLabel}
+        onKeyDown={(e) => radioKeyDown(e, ["light", "dark", "night"] as PreviewTheme[], theme, setTheme)}
         className="inline-flex gap-1 rounded-full border border-line bg-surface p-1 shadow-soft"
       >
         {(
@@ -117,6 +119,7 @@ export function PhonePreview({ locale }: { locale: Locale }) {
             type="button"
             role="radio"
             aria-checked={theme === val}
+            tabIndex={theme === val ? 0 : -1}
             onClick={() => setTheme(val)}
             className={clsx(
               "min-h-9 rounded-full px-3.5 text-xs font-bold transition",
@@ -239,7 +242,7 @@ export function PhonePreview({ locale }: { locale: Locale }) {
         </div>
 
         {/* Mini toast feedback */}
-        <div className="mt-2.5 flex min-h-8 items-center justify-center">
+        <div role="status" className="mt-2.5 flex min-h-8 items-center justify-center">
           {toast ? (
             <span
               key={toast + pulseKey + String(sleeping)}

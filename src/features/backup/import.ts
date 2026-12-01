@@ -87,9 +87,19 @@ export async function mergeData(data: BackupData, mode: "merge" | "replace", str
     const babyIds = new Set<ID>((await db.babies.toCollection().primaryKeys()) as ID[]);
     data.babies.forEach((b) => babyIds.add(b.id));
     const payload: Record<DataTableName, Row[]> = { ...data, reminders } as unknown as Record<DataTableName, Row[]>;
-    for (const name of DATA_TABLES) await mergeTable(name, payload[name], strategy, summary, babyIds);
+    for (const name of DATA_TABLES) await mergeTable(name, payload[name].map((r) => clampFuture(r, now)), strategy, summary, babyIds);
   });
+  if (mode === "replace") {
+    // Shared babies: forget what was exchanged so everything is pushed again and re-read from the partner.
+    await db.syncKnown.clear();
+    await db.shares.toCollection().modify({ cursor: 0 });
+  }
   return summary;
+}
+
+/** A clock that was far ahead must not make imported rows win every future edit or sync. */
+function clampFuture(row: Row, now: number): Row {
+  return row.updatedAt !== undefined && row.updatedAt > now + 60_000 ? { ...row, updatedAt: now } : row;
 }
 
 export async function importBackupText(text: string, mode: "merge" | "replace", applySettings: boolean): Promise<ImportSummary> {

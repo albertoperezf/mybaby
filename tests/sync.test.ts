@@ -221,6 +221,30 @@ describe("two-device sync", () => {
     expect(await dbB.diapers.get("D9")).toMatchObject({ color: "green", consistency: "runny", rash: true });
   });
 
+  it("edits with the same timestamp on both devices converge to one version", async () => {
+    const { dbA, dbB, a, b, tb } = pair(200);
+    await dbA.babies.add(baby());
+    await dbA.feedings.add(feeding("F1"));
+    const secret = await a.startSharing("BABY1");
+    await b.joinShare(secret, "BABY1");
+
+    await dbA.feedings.update("F1", { amountMl: 100, updatedAt: 77 });
+    await dbB.feedings.update("F1", { amountMl: 200, updatedAt: 77 });
+    for (let i = 0; i < 4; i++) {
+      await a.syncNow();
+      await b.syncNow();
+    }
+    const finalA = (await dbA.feedings.get("F1"))!.amountMl;
+    const finalB = (await dbB.feedings.get("F1"))!.amountMl;
+    expect(finalA).toBe(finalB);
+
+    // Once settled, nothing keeps bouncing between the devices.
+    const before = tb.counters.pushes;
+    await a.syncNow();
+    await b.syncNow();
+    expect(tb.counters.pushes).toBe(before);
+  });
+
   it("stopping removes the relay copy; the other device ends gracefully and keeps its data", async () => {
     const { dbA, dbB, a, b } = pair();
     await dbA.babies.add(baby());

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Field, Segmented, Sheet, inputClass } from "@/components/ui";
+import { Button, Field, Segmented, Sheet, inputClass, radioKeyDown } from "@/components/ui";
 import { BABY_AVATARS, BABY_COLORS, BLOOD_TYPES, type BabyInput } from "@/db/repo";
 import type { Baby, BloodType } from "@/db/types";
 import { useT } from "@/i18n";
@@ -49,13 +49,14 @@ export function BabyForm({ initial, submitLabel, onSubmit, disabled }: FormProps
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 rounded-2xl bg-surface2 p-3">
-        <div role="radiogroup" aria-label={t("baby.avatar")} className="flex flex-wrap gap-2">
+        <div role="radiogroup" aria-label={t("baby.avatar")} onKeyDown={(e) => radioKeyDown(e, BABY_AVATARS, avatar, setAvatar)} className="flex flex-wrap gap-2">
           {BABY_AVATARS.map((e) => (
             <button
               key={e}
               type="button"
               role="radio"
               aria-checked={avatar === e}
+              tabIndex={avatar === e || (!BABY_AVATARS.includes(avatar) && e === BABY_AVATARS[0]) ? 0 : -1}
               aria-label={e}
               onClick={() => setAvatar(e)}
               className={`grid size-12 place-items-center rounded-full border-2 text-2xl transition ${avatar === e ? "border-primary bg-surface" : "border-transparent"}`}
@@ -64,13 +65,14 @@ export function BabyForm({ initial, submitLabel, onSubmit, disabled }: FormProps
             </button>
           ))}
         </div>
-        <div role="radiogroup" aria-label={t("baby.color")} className="flex flex-wrap gap-3">
+        <div role="radiogroup" aria-label={t("baby.color")} onKeyDown={(e) => radioKeyDown(e, BABY_COLORS, color, setColor)} className="flex flex-wrap gap-3">
           {BABY_COLORS.map((c, i) => (
             <button
               key={c}
               type="button"
               role="radio"
               aria-checked={color === c}
+              tabIndex={color === c || (!BABY_COLORS.includes(color) && i === 0) ? 0 : -1}
               aria-label={`${t("baby.color")} ${i + 1}`}
               onClick={() => setColor(c)}
               style={{ background: c }}
@@ -117,7 +119,7 @@ export function BabyForm({ initial, submitLabel, onSubmit, disabled }: FormProps
         )}
       </Field>
       <Field label={t("baby.gestation")} hint={t("baby.gestationHint")}>
-        {(id) => <input id={id} inputMode="numeric" className={inputClass} value={weeks} placeholder="40" onChange={(e) => setWeeks(e.target.value)} />}
+        {(id, hintId) => <input id={id} aria-describedby={hintId} inputMode="numeric" className={inputClass} value={weeks} placeholder="40" onChange={(e) => setWeeks(e.target.value)} />}
       </Field>
       {error && (
         <p role="alert" className="text-sm font-medium text-danger">

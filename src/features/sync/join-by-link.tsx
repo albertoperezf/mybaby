@@ -37,7 +37,7 @@ export function JoinByLink() {
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
-        className="min-h-12 w-full rounded-2xl border border-line bg-surface px-3 text-sm"
+        className="min-h-12 w-full rounded-2xl border border-control bg-surface px-3 text-sm"
       />
       {invalid && (
         <p role="alert" className="text-sm font-medium text-danger">

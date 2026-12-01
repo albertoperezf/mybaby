@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { json, rateLimited } from "./push";
+import { guardAppRequest, json, rateLimited } from "./push";
 import { getSyncStore, hashToken, type SyncStore } from "./sync-store";
 
 const b64url = /^[A-Za-z0-9_-]+$/;
@@ -16,8 +16,10 @@ export const MAX_BODY_CHARS = 2_000_000;
 export const MAX_PUSH_ITEMS = 100;
 export const MAX_PULL_ITEMS = 200;
 
-/** Parses a size-capped JSON body, or returns the error response. */
+/** Parses a size-capped JSON body sent by the app, or returns the error response. */
 export async function readBody(request: Request): Promise<unknown | Response> {
+  const rejected = guardAppRequest(request, MAX_BODY_CHARS);
+  if (rejected) return rejected;
   const text = await request.text();
   if (text.length > MAX_BODY_CHARS) return json({ error: "too-large" }, 413);
   try {

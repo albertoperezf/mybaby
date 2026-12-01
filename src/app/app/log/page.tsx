@@ -175,8 +175,12 @@ export default function LogPage() {
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
     }
-    await navigator.clipboard?.writeText(text);
-    toast.show({ message: t("summary.copied") });
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.show({ message: t("summary.copied") });
+    } catch {
+      toast.show({ message: t("common.copyFailed") });
+    }
   }
 
   return (
@@ -306,7 +310,7 @@ export default function LogPage() {
                         )}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold">
+                        <p className="font-semibold [overflow-wrap:anywhere]">
                           {e.kind === "feed"
                             ? feedingTitle(e.row)
                             : e.kind === "diaper"

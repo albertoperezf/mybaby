@@ -63,8 +63,8 @@ export function Card({ className, ...rest }: React.HTMLAttributes<HTMLDivElement
 
 export function PageTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mb-4 flex items-center justify-between gap-3">
-      <h1 className="text-3xl font-extrabold tracking-tight">{children}</h1>
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <h1 className="min-w-0 break-words text-3xl font-extrabold tracking-tight">{children}</h1>
       {action}
     </div>
   );
@@ -77,19 +77,40 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 // ---- Form controls ---------------------------------------------------------
 
 export const inputClass =
-  "min-h-12 w-full min-w-0 max-w-full rounded-xl border border-line bg-surface2 px-3 text-base text-fg placeholder:text-muted";
+  "min-h-12 w-full min-w-0 max-w-full rounded-xl border border-control bg-surface2 px-3 text-base text-fg placeholder:text-muted";
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: (id: string) => ReactNode }) {
+/** `describedBy` is the hint's id; pass it to the control as aria-describedby. */
+export function Field({ label, hint, children }: { label: string; hint?: string; children: (id: string, describedBy?: string) => ReactNode }) {
   const id = useId();
+  const hintId = hint ? `${id}-hint` : undefined;
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-medium">
         {label}
       </label>
-      {children(id)}
-      {hint && <p className="text-xs text-muted">{hint}</p>}
+      {children(id, hintId)}
+      {hint && (
+        <p id={hintId} className="text-xs text-muted">
+          {hint}
+        </p>
+      )}
     </div>
   );
+}
+
+/** Arrow keys, Home and End move between radios and select them (ARIA radio group pattern). */
+export function radioKeyDown<T>(e: React.KeyboardEvent<HTMLElement>, values: T[], current: T, select: (v: T) => void) {
+  const keys: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+  if (!(e.key in keys) && e.key !== "Home" && e.key !== "End") return;
+  e.preventDefault();
+  const radios = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')];
+  // Move from the radio that has focus; the selected value may not have re-rendered yet.
+  const focused = radios.indexOf(document.activeElement as HTMLElement);
+  const index = focused >= 0 ? focused : Math.max(0, values.indexOf(current));
+  const next =
+    e.key === "Home" ? 0 : e.key === "End" ? values.length - 1 : (index + keys[e.key] + values.length) % values.length;
+  select(values[next]);
+  radios[next]?.focus();
 }
 
 interface SegmentedProps<T extends string | number> {
@@ -101,8 +122,15 @@ interface SegmentedProps<T extends string | number> {
 }
 
 export function Segmented<T extends string | number>({ label, value, options, onChange, className }: SegmentedProps<T>) {
+  const values = options.map((o) => o.value);
+  const focusable = values.includes(value) ? value : values[0];
   return (
-    <div role="radiogroup" aria-label={label} className={clsx("flex gap-1 rounded-2xl bg-surface2 p-1", className)}>
+    <div
+      role="radiogroup"
+      aria-label={label}
+      onKeyDown={(e) => radioKeyDown(e, values, value, onChange)}
+      className={clsx("flex gap-1 rounded-2xl bg-surface2 p-1", className)}
+    >
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -111,6 +139,7 @@ export function Segmented<T extends string | number>({ label, value, options, on
             type="button"
             role="radio"
             aria-checked={active}
+            tabIndex={o.value === focusable ? 0 : -1}
             onClick={() => onChange(o.value)}
             className={clsx(
               "min-h-11 flex-1 rounded-xl px-3 text-sm font-medium transition",
@@ -135,8 +164,8 @@ export function Switch({ checked, onChange, label, disabled = false }: { checked
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={clsx(
-        "relative h-8 w-14 shrink-0 rounded-full border border-line transition before:absolute before:-inset-x-1 before:-inset-y-1.5 before:content-['']",
-        disabled ? "cursor-not-allowed bg-line" : checked ? "bg-primary" : "bg-surface2",
+        "relative h-8 w-14 shrink-0 rounded-full border transition before:absolute before:-inset-x-1 before:-inset-y-1.5 before:content-['']",
+        disabled ? "cursor-not-allowed border-line bg-line" : checked ? "border-primary bg-primary" : "border-control bg-surface2",
       )}
     >
       <span
@@ -317,12 +346,23 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const dismiss = useCallback(() => setToast(null), []);
-  const show = useCallback((options: ToastOptions) => {
+  // Undo toasts stay longer; hovering or focusing a toast pauses it so there is time to reach the action.
+  const arm = useCallback((item: ToastItem) => {
     clearTimeout(timer.current);
-    const id = ++counter.current;
-    setToast({ ...options, id });
-    timer.current = setTimeout(() => setToast((cur) => (cur?.id === id ? null : cur)), 7000);
+    timer.current = setTimeout(() => setToast((cur) => (cur?.id === item.id ? null : cur)), item.onAction ? 12_000 : 6000);
   }, []);
+  const show = useCallback(
+    (options: ToastOptions) => {
+      const item = { ...options, id: ++counter.current };
+      setToast(item);
+      arm(item);
+    },
+    [arm],
+  );
+  const pause = useCallback(() => clearTimeout(timer.current), []);
+  const resume = useCallback(() => {
+    if (toast) arm(toast);
+  }, [arm, toast]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
   const value = useMemo(() => ({ show }), [show]);
@@ -338,12 +378,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toast && (
           <div
             key={toast.id}
+            onMouseEnter={pause}
+            onMouseLeave={resume}
+            onFocus={pause}
+            onBlur={resume}
             className="animate-rise pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl border border-line bg-fg px-4 py-3 text-bg shadow-xl ring-2 ring-primary/30"
           >
             <span aria-hidden className="animate-pop grid size-7 shrink-0 place-items-center rounded-full bg-bg text-fg">
               <Check className="size-4" strokeWidth={3} />
             </span>
-            <span className="flex-1 text-sm font-semibold">{toast.message}</span>
+            <span className="min-w-0 flex-1 break-words text-sm font-semibold">{toast.message}</span>
             {toast.onAction && (
               <button
                 type="button"

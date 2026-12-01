@@ -11,6 +11,9 @@ import { trackFeature } from "@/lib/telemetry";
 import { fromLocalInput, toLocalInput } from "@/lib/time";
 import { MED_UNITS, type MedUnit } from "./logic";
 
+/** Same limit as the backup/sync schema. */
+const MAX_DOSE = 10_000;
+
 const PRESETS: { key: MessageKey; unit: MedUnit }[] = [
   { key: "med.preset.vitD", unit: "drops" },
   { key: "med.preset.acetaminophen", unit: "ml" },
@@ -36,25 +39,41 @@ function MedicationForm({ onClose, editing }: Omit<Props, "open">) {
   const [unit, setUnit] = useState<string>(editing?.unit ?? "ml");
   const [when, setWhen] = useState(() => toLocalInput(editing?.at ?? Date.now()));
   const [note, setNote] = useState(editing?.note ?? "");
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<MessageKey | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [latest] = useState(() => toLocalInput(Date.now()));
 
   async function save() {
+    if (saving) return;
     const parsed = Number(dose.replace(",", "."));
     const at = fromLocalInput(when) || Date.now();
     if (!name.trim() || dose.trim() === "" || !Number.isFinite(parsed) || parsed <= 0) {
-      setError(true);
+      setError("med.needFields");
       return;
     }
-    setError(false);
-    if (editing) {
-      await updateMedication(editing.id, { name, dose: parsed, unit, at, note });
-      toast.show({ message: t("med.updated") });
-    } else {
-      await addMedication(baby.id, { name, dose: parsed, unit, at, note });
-      trackFeature("medication_logged");
-      toast.show({ message: t("med.saved") });
+    if (parsed > MAX_DOSE) {
+      setError("med.doseTooLarge");
+      return;
     }
-    onClose();
+    if (at > Date.now() + 60_000) {
+      setError("quick.notFuture");
+      return;
+    }
+    setError(null);
+    setSaving(true);
+    try {
+      if (editing) {
+        await updateMedication(editing.id, { name, dose: parsed, unit, at, note });
+        toast.show({ message: t("med.updated") });
+      } else {
+        await addMedication(baby.id, { name, dose: parsed, unit, at, note });
+        trackFeature("medication_logged");
+        toast.show({ message: t("med.saved") });
+      }
+      onClose();
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -130,7 +149,7 @@ function MedicationForm({ onClose, editing }: Omit<Props, "open">) {
 
       <Field label={t("med.when")}>
         {(id) => (
-          <input id={id} type="datetime-local" className={inputClass} value={when} onChange={(e) => setWhen(e.target.value)} />
+          <input id={id} type="datetime-local" className={inputClass} value={when} max={latest} onChange={(e) => setWhen(e.target.value)} />
         )}
       </Field>
 
@@ -139,9 +158,13 @@ function MedicationForm({ onClose, editing }: Omit<Props, "open">) {
       </Field>
 
       <p className="text-xs text-muted">{t("med.disclaimer")}</p>
-      {error && <p className="text-sm font-semibold text-danger">{t("med.needFields")}</p>}
+      {error && (
+        <p role="alert" className="text-sm font-semibold text-danger">
+          {t(error)}
+        </p>
+      )}
 
-      <Button variant="primary" size="lg" onClick={save}>
+      <Button variant="primary" size="lg" onClick={save} disabled={saving}>
         {t("common.save")}
       </Button>
     </>

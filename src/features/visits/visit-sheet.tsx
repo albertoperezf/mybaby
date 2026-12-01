@@ -247,7 +247,11 @@ function VisitForm({ onClose, editing, defaultProvider }: Omit<Props, "open">) {
         </label>
       )}
 
-      {error && <p className="text-sm font-semibold text-danger">{t("visit.needReason")}</p>}
+      {error && (
+        <p role="alert" className="text-sm font-semibold text-danger">
+          {t("visit.needReason")}
+        </p>
+      )}
 
       <Button variant="primary" size="lg" onClick={save}>
         {t("common.save")}

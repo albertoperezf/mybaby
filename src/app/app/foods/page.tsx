@@ -75,7 +75,7 @@ export default function FoodsPage() {
             {foods.map((f) => (
               <li key={f.key} className="flex flex-col gap-0.5 rounded-2xl bg-surface2 p-3">
                 <p className="flex flex-wrap items-baseline justify-between gap-x-3 font-bold">
-                  <span>{f.name}</span>
+                  <span className="min-w-0 break-words [overflow-wrap:anywhere]">{f.name}</span>
                   <span className="text-xs font-semibold text-muted">{f.times === 1 ? t("foods.timesOne") : t("foods.timesMany", { n: f.times })}</span>
                 </p>
                 <p className="text-xs text-muted">{t("foods.firstLast", { first: date(f.firstAt), last: date(f.lastAt) })}</p>

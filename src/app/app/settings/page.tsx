@@ -5,7 +5,7 @@ import { Archive, ChevronDown, Download, HardDriveDownload, Lock, Pencil, Plus, 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useApp } from "@/components/app-context";
-import { Button, Card, PageTitle, Segmented, SectionTitle, Field, Switch, useToast } from "@/components/ui";
+import { Button, Card, PageTitle, Segmented, SectionTitle, Field, Switch, inputClass, useToast } from "@/components/ui";
 import { BabyAvatar } from "@/components/baby-avatar";
 import { useBabies, useMeasurements } from "@/db/hooks";
 import { addBaby, deleteBabyForever, setBabyArchived, updateBaby } from "@/db/repo";
@@ -106,6 +106,22 @@ export default function SettingsPage() {
   const toast = useToast();
   const allBabies = useBabies(true);
   const shares = useShares();
+  // Archiving or deleting the only active baby would drop the app back to onboarding with the data hidden.
+  const isLastActive = (b: Baby) => !b.archivedAt && (allBabies ?? []).filter((x) => !x.archivedAt).length <= 1;
+
+  async function removeBaby(b: Baby) {
+    if (isLastActive(b)) {
+      toast.show({ message: t("settings.archiveLast") });
+      return;
+    }
+    if (!window.confirm(t("settings.deleteBabyConfirm", { name: b.name }))) return;
+    if (shares?.some((s) => s.babyId === b.id)) {
+      // Best effort: end the shared room too, so the partner stops syncing with a baby that no longer exists here.
+      const { sync } = await import("@/features/sync/runtime");
+      await sync.stopSharing(b.id).catch(() => undefined);
+    }
+    await deleteBabyForever(b.id);
+  }
   const [babySheet, setBabySheet] = useState<{ open: boolean; editing?: Baby }>({ open: false });
   const [exportSheet, setExportSheet] = useState<"encrypt" | "share" | null>(null);
   const [pendingEncrypted, setPendingEncrypted] = useState<string | null>(null);
@@ -236,9 +252,12 @@ export default function SettingsPage() {
                   {(allBabies?.length ?? 0) > 1 && (
                     <button
                       type="button"
-                      aria-label={b.archivedAt ? t("settings.unarchive") : t("settings.archive")}
+                      aria-label={`${b.archivedAt ? t("settings.unarchive") : t("settings.archive")}: ${b.name}`}
                       className="grid size-12 place-items-center rounded-full"
-                      onClick={() => setBabyArchived(b.id, !b.archivedAt)}
+                      onClick={() => {
+                        if (!b.archivedAt && isLastActive(b)) toast.show({ message: t("settings.archiveLast") });
+                        else void setBabyArchived(b.id, !b.archivedAt);
+                      }}
                     >
                       <Archive aria-hidden className="size-5" />
                     </button>
@@ -246,9 +265,9 @@ export default function SettingsPage() {
                   {(allBabies?.length ?? 0) > 1 && (
                     <button
                       type="button"
-                      aria-label={t("common.delete")}
+                      aria-label={`${t("common.delete")}: ${b.name}`}
                       className="grid size-12 place-items-center rounded-full text-danger"
-                      onClick={() => window.confirm(t("settings.deleteBabyConfirm", { name: b.name })) && deleteBabyForever(b.id)}
+                      onClick={() => void removeBaby(b)}
                     >
                       <Trash2 aria-hidden className="size-5" />
                     </button>
@@ -331,10 +350,11 @@ export default function SettingsPage() {
               </div>
             </div>
             <Field label={t("settings.dayStart")} hint={t("settings.dayStartHint")}>
-              {(id) => (
+              {(id, hintId) => (
                 <select
                   id={id}
-                  className="min-h-12 w-full rounded-xl border border-line bg-surface2 px-3"
+                  aria-describedby={hintId}
+                  className={inputClass}
                   value={settings.dayStartHour}
                   onChange={(e) => setSetting("dayStartHour", Number(e.target.value))}
                 >

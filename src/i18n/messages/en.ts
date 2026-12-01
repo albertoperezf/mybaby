@@ -19,6 +19,14 @@ export const en = {
   "nav.settings": "Settings",
   "nav.main": "Main navigation",
   "nav.switchBaby": "Switch baby",
+  "nav.skip": "Skip to content",
+  "common.copyFailed": "Couldn't copy. Select the text and copy it yourself.",
+  "quick.notFuture": "That time is in the future. Pick a time that has already passed.",
+  "quick.tooLarge": "That amount or duration looks too large. Please check it.",
+  "med.doseTooLarge": "That dose looks too large. Please check it.",
+  "growth.outOfRange": "Those values look too large. Please check them and the units.",
+  "growth.badDate": "Pick a date between the birth date and today.",
+  "settings.archiveLast": "At least one baby must stay active.",
 
   // onboarding
   "onboarding.welcome": "Welcome",
@@ -54,7 +62,7 @@ export const en = {
   "home.overdue": "Feeding overdue by {x}",
   "home.logFeed": "Log a feeding",
   "home.logAmount": "Log {amount}",
-  "home.logLast": "Log last amount, {amount}",
+  "home.logLast": "Last {amount}, log again",
   "home.other": "Other",
   "home.logDiaper": "Log a diaper",
   "home.moreOptions": "More options (time, note)",

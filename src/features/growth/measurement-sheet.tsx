@@ -37,9 +37,11 @@ function MeasurementForm({ onClose, editing }: Omit<Props, "open">) {
   const [head, setHead] = useState(editing?.headMm ? String(lengthValue(editing.headMm, settings.measureUnit)) : "");
   const [source, setSource] = useState<"doctor" | "home">(editing?.source ?? "doctor");
   const [note, setNote] = useState(editing?.note ?? "");
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<"growth.needOne" | "growth.outOfRange" | "growth.badDate" | null>(null);
+  const [saving, setSaving] = useState(false);
 
   async function save() {
+    if (saving) return;
     const weightG = imperial
       ? parse(lb) !== undefined || parse(oz) !== undefined
         ? lbOzToG(parse(lb) ?? 0, parse(oz) ?? 0)
@@ -58,17 +60,32 @@ function MeasurementForm({ onClose, editing }: Omit<Props, "open">) {
       source,
       note: note.trim() || undefined,
     };
-    if (!date || (weightG === undefined && input.lengthMm === undefined && input.headMm === undefined)) {
-      setError(true);
+    if (weightG === undefined && input.lengthMm === undefined && input.headMm === undefined) {
+      setError("growth.needOne");
       return;
     }
-    if (editing) await updateMeasurement(editing.id, input);
-    else {
-      await addMeasurement(baby.id, input);
-      trackFeature("growth_logged");
+    if (!date || date > today || date < baby.birthDate) {
+      setError("growth.badDate");
+      return;
     }
-    onClose();
-    toast.show({ message: t("growth.saved") });
+    // Generous upper bounds (well above any child under 5); they also match the backup/sync schema.
+    if ((weightG ?? 0) > 50_000 || (input.lengthMm ?? 0) > 2000 || (input.headMm ?? 0) > 1000) {
+      setError("growth.outOfRange");
+      return;
+    }
+    setError(null);
+    setSaving(true);
+    try {
+      if (editing) await updateMeasurement(editing.id, input);
+      else {
+        await addMeasurement(baby.id, input);
+        trackFeature("growth_logged");
+      }
+      onClose();
+      toast.show({ message: t("growth.saved") });
+    } finally {
+      setSaving(false);
+    }
   }
 
   const lenUnit = imperial ? "in" : "cm";
@@ -76,7 +93,7 @@ function MeasurementForm({ onClose, editing }: Omit<Props, "open">) {
   return (
     <>
       <Field label={t("growth.date")}>
-        {(id) => <input id={id} type="date" className={inputClass} value={date} max={today} onChange={(e) => setDate(e.target.value)} />}
+        {(id) => <input id={id} type="date" className={inputClass} value={date} min={baby.birthDate} max={today} onChange={(e) => setDate(e.target.value)} />}
       </Field>
 
       {imperial ? (
@@ -119,10 +136,10 @@ function MeasurementForm({ onClose, editing }: Omit<Props, "open">) {
 
       {error && (
         <p role="alert" className="text-sm font-medium text-danger">
-          {t("growth.needOne")}
+          {t(error)}
         </p>
       )}
-      <Button variant="primary" size="lg" onClick={save}>
+      <Button variant="primary" size="lg" onClick={save} disabled={saving}>
         {t("common.save")}
       </Button>
     </>

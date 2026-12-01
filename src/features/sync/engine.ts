@@ -27,6 +27,19 @@ const PUSH_CHUNK = 100;
 export const POLL_MS = 15_000;
 const DEBOUNCE_MS = 1_500;
 
+/** Key-sorted JSON of a row as the schema sees it, so every device compares identical strings. */
+export function canonicalRow(table: SyncTable, row: unknown): string {
+  const parsed = SCHEMAS[table].safeParse(row);
+  const value = parsed.success ? parsed.data : row;
+  const sort = (v: unknown): unknown =>
+    Array.isArray(v)
+      ? v.map(sort)
+      : v && typeof v === "object"
+        ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sort((v as Record<string, unknown>)[k])]))
+        : v;
+  return JSON.stringify(sort(value));
+}
+
 export interface EngineDeps {
   db: AppDB;
   transport: Transport;
@@ -88,7 +101,10 @@ export function createSyncEngine({ db, transport, deviceId }: EngineDeps) {
     return owns(table, data, babyId) ? { table, row: data } : null;
   }
 
-  /** Newest `updatedAt` wins; a row that is newer here stays unmarked so the next push sends it. */
+  /**
+   * Newest `updatedAt` wins. Equal timestamps with different content are settled the same way on every
+   * device (by comparing the rows' canonical JSON), and a local winner is re-pushed so both sides converge.
+   */
   async function applyRows(babyId: ID, rows: { table: SyncTable; row: Row }[]): Promise<void> {
     if (rows.length === 0) return;
     await db.transaction("rw", [...SYNC_TABLES.map((t) => db.table(t)), db.syncKnown], async () => {
@@ -99,13 +115,28 @@ export function createSyncEngine({ db, transport, deviceId }: EngineDeps) {
         const current = await t.bulkGet(group.map((r) => r.id));
         const put: Row[] = [];
         const known: SyncKnown[] = [];
+        const repush: string[] = [];
         group.forEach((row, i) => {
           const cur = current[i];
-          if (!cur || row.updatedAt > cur.updatedAt) put.push(row);
-          if (!cur || row.updatedAt >= cur.updatedAt) known.push({ key: knownKey(table, row.id), babyId, updatedAt: row.updatedAt });
+          // Never let a row move between babies, even if two ids ever collide.
+          if (cur && table !== "babies" && cur.babyId !== babyId) return;
+          const mark = () => known.push({ key: knownKey(table, row.id), babyId, updatedAt: row.updatedAt });
+          if (!cur || row.updatedAt > cur.updatedAt) {
+            put.push(row);
+            mark();
+          } else if (row.updatedAt === cur.updatedAt) {
+            const incoming = canonicalRow(table, row);
+            const local = canonicalRow(table, cur);
+            if (incoming === local) mark();
+            else if (incoming > local) {
+              put.push(row);
+              mark();
+            } else repush.push(knownKey(table, row.id));
+          }
         });
         await t.bulkPut(put);
         await db.syncKnown.bulkPut(known);
+        await db.syncKnown.bulkDelete(repush);
       }
     });
   }

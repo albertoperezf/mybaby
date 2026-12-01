@@ -3,7 +3,6 @@ import { db } from "@/db/schema";
 import { deviceId } from "@/db/settings";
 import type { Baby, Vaccine } from "@/db/types";
 import { deleteReminder } from "@/features/reminders/actions";
-import { DAY } from "@/lib/time";
 import { doseStatus, earliestOn, indexByCode } from "./logic";
 
 export interface PlannedVisit {
@@ -44,11 +43,14 @@ export function plannedVisits(babyId: string, doses: Vaccine[], today: string, n
   return [...groups.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([dueOn, list]) => {
-      const week = nineAm(new Date(parse(dueOn).getTime() - 7 * DAY));
-      let at = week;
+      // Calendar-day arithmetic (not 24 h steps) so DST changes don't shift the 9 AM reminder.
+      const weekBefore = parse(dueOn);
+      weekBefore.setDate(weekBefore.getDate() - 7);
+      let at = nineAm(weekBefore);
       if (at <= now) {
-        const next = nineAm(new Date(now));
-        at = next > now ? next : next + DAY;
+        const day = new Date(now);
+        if (nineAm(day) <= now) day.setDate(day.getDate() + 1);
+        at = nineAm(day);
       }
       return { key: `vaccine:${babyId}:${dueOn}`, dueOn, doses: list, at };
     });

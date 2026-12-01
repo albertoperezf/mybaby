@@ -189,7 +189,7 @@ export default function ReportPage() {
                     type="checkbox"
                     checked={sections[key]}
                     onChange={() => toggleSection(key)}
-                    className="size-4 accent-[var(--primary)]"
+                    className="size-6 accent-[var(--primary)]"
                   />
                   <span>{t(`report.sec.${key}` as MessageKey)}</span>
                 </label>

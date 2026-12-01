@@ -1,5 +1,5 @@
 import type { Diaper, Feeding, Sleep } from "@/db/types";
-import { averageIntervalMin } from "@/features/feeding/stats";
+import { averageIntervalMin, mergedSleepSpans, overlapMs } from "@/features/feeding/stats";
 import { addLogicalDays, dayKey, startOfLogicalDay } from "@/lib/time";
 
 export interface DayReportRow {
@@ -93,16 +93,15 @@ export function buildDailyReport(
     row[d.type] += 1;
   }
 
+  const spans = mergedSleepSpans(sleeps, opts.now);
+  for (const row of rows) row.sleepSec = Math.round(overlapMs(spans, row.start, Math.min(row.end, opts.now)) / 1000);
   for (const s of sleeps) {
     const sleepEnd = s.endedAt ?? opts.now;
     if (sleepEnd <= windowStart || s.startedAt >= opts.now) continue;
     for (const row of rows) {
       const clampedStart = Math.max(s.startedAt, row.start);
       const clampedEnd = Math.min(sleepEnd, row.end);
-      if (clampedEnd > clampedStart) {
-        row.sleepSec += Math.round((clampedEnd - clampedStart) / 1000);
-        row.sleepCount += 1;
-      }
+      if (clampedEnd > clampedStart) row.sleepCount += 1;
     }
   }
 

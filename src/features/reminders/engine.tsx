@@ -8,7 +8,7 @@ import { useReminders } from "@/db/hooks";
 import type { Baby, Reminder } from "@/db/types";
 import { useT, type TFn } from "@/i18n";
 import { dismissReminder, markNotified, snoozeReminder, SNOOZE_OPTIONS_MIN } from "./actions";
-import { isDue } from "./schedule";
+import { forActiveBaby, isDue } from "./schedule";
 
 export function reminderTitle(r: Reminder, babies: Baby[], t: TFn): string {
   if (r.kind !== "feeding-interval") return r.title;
@@ -55,7 +55,8 @@ export function ReminderEngine() {
   useEffect(() => {
     if (!reminders) return;
     const current = Date.now();
-    const due = reminders.filter((r) => isDue(r, current));
+    const active = new Set(babies.map((b) => b.id));
+    const due = reminders.filter((r) => isDue(r, current) && forActiveBaby(r, active));
     for (const r of due) {
       if (r.notifiedFor === r.nextFireAt) continue;
       void markNotified(r.id, r.nextFireAt as number);
@@ -75,7 +76,8 @@ export function DueBanner() {
   const t = useT();
   const reminders = useReminders();
   const now = useNow(15_000);
-  const dueList = (reminders ?? []).filter((r) => isDue(r, now));
+  const active = new Set(babies.map((b) => b.id));
+  const dueList = (reminders ?? []).filter((r) => isDue(r, now) && forActiveBaby(r, active));
   const onDismiss = useCallback((r: Reminder) => dismissReminder(r), []);
 
   if (dueList.length === 0) return null;

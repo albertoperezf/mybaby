@@ -10,10 +10,11 @@ export function csvCell(value: unknown, isText = false): string {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+/** Every string cell is guarded (ids and codes too, since imported data can contain anything); numbers are left alone. */
 export function toCsv(columns: string[], rows: Record<string, unknown>[], textColumns: string[] = []): string {
   const text = new Set(textColumns);
   const lines = [columns.join(",")];
-  for (const row of rows) lines.push(columns.map((c) => csvCell(row[c], text.has(c))).join(","));
+  for (const row of rows) lines.push(columns.map((c) => csvCell(row[c], text.has(c) || typeof row[c] === "string")).join(","));
   return lines.join("\r\n") + "\r\n";
 }
 
@@ -54,7 +55,7 @@ export function csvToObjects(input: string): Record<string, string>[] {
   const [header, ...rest] = parseCsv(input);
   if (!header) return [];
   const keys = header.map((h) => h.trim().toLowerCase());
-  return rest.map((r) => Object.fromEntries(keys.map((k, i) => [k, (r[i] ?? "").trim()])));
+  return rest.map((r) => Object.fromEntries(keys.map((k, i) => [k, unguardText((r[i] ?? "").trim())])));
 }
 
 /** Undo the injection guard applied by `csvCell`. */

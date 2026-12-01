@@ -1,11 +1,13 @@
 import { cancelBodySchema } from "@/features/push/schema";
-import { getPushConfig, json, qstashClient, rateLimited } from "@/server/push";
+import { getPushConfig, guardAppRequest, json, qstashClient, rateLimited } from "@/server/push";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   const cfg = getPushConfig();
   if (!cfg) return json({ error: "push-not-configured" }, 503);
+  const rejected = guardAppRequest(request, 64_000);
+  if (rejected) return rejected;
   if (rateLimited(request)) return json({ error: "rate-limited" }, 429, { "retry-after": "600" });
 
   let body: unknown;

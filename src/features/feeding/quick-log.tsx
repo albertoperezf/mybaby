@@ -24,10 +24,16 @@ const OFFSETS = [0, 5, 15, 30] as const;
 
 type When = { offsetMin: number } | { custom: string };
 const resolveAt = (w: When) => ("custom" in w ? fromLocalInput(w.custom) || Date.now() : Date.now() - w.offsetMin * MIN);
+/** A minute of slack so "now" on a slightly fast clock still counts. */
+const inFuture = (at: number) => at > Date.now() + MIN;
+/** Same limits as the backup/sync schema, so nothing saved here is later rejected on import or sync. */
+const MAX_ML = 2000;
+const MAX_DURATION_SEC = 6 * 60 * 60;
 
 function WhenPicker({ value, onChange }: { value: When; onChange: (w: When) => void }) {
   const t = useT();
   const isCustom = "custom" in value;
+  const [latest] = useState(() => toLocalInput(Date.now()));
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 text-sm font-medium">{t("quick.when")}</legend>
@@ -67,6 +73,7 @@ function WhenPicker({ value, onChange }: { value: When; onChange: (w: When) => v
           aria-label={t("quick.when")}
           className={inputClass}
           value={value.custom}
+          max={latest}
           onChange={(e) => onChange({ custom: e.target.value })}
         />
       )}
@@ -203,8 +210,21 @@ function QuickLogForm({
   const [sleepStart, setSleepStart] = useState(() => toLocalInput(sleep?.startedAt ?? Date.now() - 30 * MIN));
   const [sleepEnd, setSleepEnd] = useState(() => toLocalInput(sleep?.endedAt ?? Date.now()));
   const [sleepError, setSleepError] = useState("");
+  const [formError, setFormError] = useState("");
+  const [latest] = useState(() => toLocalInput(Date.now()));
 
   const editing = Boolean(feeding || sleep || diaper);
+
+  /** Returns the entry time, or null after showing why it can't be saved. */
+  function checkedAt(): number | null {
+    const at = resolveAt(when);
+    if (inFuture(at)) {
+      setFormError(t("quick.notFuture"));
+      return null;
+    }
+    setFormError("");
+    return at;
+  }
 
   const presets = useMemo(() => buildFeedingPresets(recent ?? [], unit, 4, 3), [recent, unit]);
   const foodOptions = useMemo(() => foodSuggestions(solids ?? [], locale), [solids, locale]);
@@ -214,8 +234,10 @@ function QuickLogForm({
     !solids.some((s) => s.id !== editFeedingId && s.food && foodKey(s.food) === foodKey(food));
 
   async function saveSolid() {
+    const at = checkedAt();
+    if (at === null) return;
     const payload = {
-      at: resolveAt(when),
+      at,
       kind: "solid" as const,
       food: food.trim(),
       firstTime: firstTime || isNewFood || undefined,
@@ -245,15 +267,22 @@ function QuickLogForm({
 
   async function saveDiaper() {
     if (!editDiaperId) return;
-    await updateDiaper(editDiaperId, { at: resolveAt(when), type: diaperType, note: note.trim() || undefined, ...diaperDetails() });
+    const at = checkedAt();
+    if (at === null) return;
+    await updateDiaper(editDiaperId, { at, type: diaperType, note: note.trim() || undefined, ...diaperDetails() });
     onClose();
   }
 
   async function logFeeding(ml: number | undefined, enteredUnit: "oz" | "ml") {
-    const at = resolveAt(when);
+    const at = checkedAt();
+    if (at === null) return;
     const parsedDur = Number(durationMin.replace(",", "."));
     const durationSec =
       feedKind !== "bottle" && Number.isFinite(parsedDur) && parsedDur > 0 ? Math.round(parsedDur * 60) : undefined;
+    if ((ml !== undefined && ml > MAX_ML) || (durationSec !== undefined && durationSec > MAX_DURATION_SEC)) {
+      setFormError(t("quick.tooLarge"));
+      return;
+    }
     const resolvedMilk = feedKind === "bottle" ? milk || undefined : "breastmilk";
     const resolvedSide = feedKind === "bottle" ? undefined : side;
 
@@ -286,8 +315,10 @@ function QuickLogForm({
   }
 
   async function logDiaper(type: DiaperType) {
+    const at = checkedAt();
+    if (at === null) return;
     onClose();
-    await addDiaper(targets, type, resolveAt(when), note.trim() || undefined, diaperDetails(type));
+    await addDiaper(targets, type, at, note.trim() || undefined, diaperDetails(type));
   }
 
   async function saveSleep() {
@@ -295,6 +326,10 @@ function QuickLogForm({
     const endedAt = fromLocalInput(sleepEnd);
     if (!startedAt || !endedAt || endedAt <= startedAt) {
       setSleepError(t("timer.sleepInvalid"));
+      return;
+    }
+    if (inFuture(endedAt)) {
+      setSleepError(t("quick.notFuture"));
       return;
     }
     setSleepError("");
@@ -632,6 +667,7 @@ function QuickLogForm({
                 type="datetime-local"
                 className={inputClass}
                 value={sleepStart}
+                max={latest}
                 onChange={(e) => setSleepStart(e.target.value)}
               />
             )}
@@ -643,6 +679,7 @@ function QuickLogForm({
                 type="datetime-local"
                 className={inputClass}
                 value={sleepEnd}
+                max={latest}
                 onChange={(e) => setSleepEnd(e.target.value)}
               />
             )}
@@ -650,11 +687,20 @@ function QuickLogForm({
           <Field label={t("common.note")}>
             {(id) => <input id={id} className={inputClass} value={note} maxLength={280} onChange={(e) => setNote(e.target.value)} />}
           </Field>
-          {sleepError && <p className="text-sm font-semibold text-danger">{sleepError}</p>}
+          {sleepError && (
+            <p role="alert" className="text-sm font-semibold text-danger">
+              {sleepError}
+            </p>
+          )}
           <Button variant="primary" size="lg" onClick={saveSleep}>
             {editing ? t("common.save") : t("timer.logSleep")}
           </Button>
         </>
+      )}
+      {formError && tab !== "sleep" && (
+        <p role="alert" className="text-sm font-semibold text-danger">
+          {formError}
+        </p>
       )}
     </>
   );

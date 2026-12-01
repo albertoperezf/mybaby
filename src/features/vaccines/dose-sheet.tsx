@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useApp } from "@/components/app-context";
-import { Button, Field, Sheet, inputClass, useToast } from "@/components/ui";
+import { Button, Field, Sheet, inputClass, radioKeyDown, useToast } from "@/components/ui";
 import type { Vaccine } from "@/db/types";
 import { useLocale, useT } from "@/i18n";
 import { formatDate, toDateInput } from "@/lib/time";
@@ -91,9 +91,9 @@ function DoseForm({ dose, status, byCode, onClose }: { dose: Vaccine; status: Do
       ) : (
         <>
           <Field label={t("vaccine.scheduledFor")} hint={t("vaccine.scheduledHint")}>
-            {(id) => (
+            {(id, hintId) => (
               <div className="flex gap-2">
-                <input id={id} type="date" className={inputClass} value={dueOn} onChange={(e) => setDueOn(e.target.value)} />
+                <input id={id} aria-describedby={hintId} type="date" className={inputClass} value={dueOn} onChange={(e) => setDueOn(e.target.value)} />
                 <Button disabled={!dueOn || dueOn === dose.dueOn} onClick={async () => { await setDueDate(dose.id, dueOn); onClose(); }}>
                   {t("common.save")}
                 </Button>
@@ -164,13 +164,14 @@ function CustomForm({ onClose }: { onClose: () => void }) {
       <Field label={t("vaccine.name")}>
         {(id) => <input id={id} className={inputClass} value={name} maxLength={120} placeholder={t("vaccine.namePlaceholder")} onChange={(e) => setName(e.target.value)} />}
       </Field>
-      <div role="radiogroup" aria-label={t("vaccine.stateLabel")} className="flex gap-2">
+      <div role="radiogroup" aria-label={t("vaccine.stateLabel")} onKeyDown={(e) => radioKeyDown(e, ["given", "planned"] as const, state, setState)} className="flex gap-2">
         {(["given", "planned"] as const).map((s) => (
           <button
             key={s}
             type="button"
             role="radio"
             aria-checked={state === s}
+            tabIndex={state === s ? 0 : -1}
             onClick={() => setState(s)}
             className={`min-h-11 flex-1 rounded-full border px-4 text-sm font-bold ${state === s ? "border-primary bg-primary text-primary-fg" : "border-line bg-surface2"}`}
           >

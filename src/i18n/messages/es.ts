@@ -21,6 +21,14 @@ export const es: Record<keyof typeof en, string> = {
   "nav.settings": "Ajustes",
   "nav.main": "Navegación principal",
   "nav.switchBaby": "Cambiar de bebé",
+  "nav.skip": "Saltar al contenido",
+  "common.copyFailed": "No se pudo copiar. Selecciona el texto y cópialo tú.",
+  "quick.notFuture": "Esa hora está en el futuro. Elige una hora que ya haya pasado.",
+  "quick.tooLarge": "Esa cantidad o duración parece demasiado grande. Revísala.",
+  "med.doseTooLarge": "Esa dosis parece demasiado grande. Revísala.",
+  "growth.outOfRange": "Esos valores parecen demasiado grandes. Revisa los valores y las unidades.",
+  "growth.badDate": "Elige una fecha entre el nacimiento y hoy.",
+  "settings.archiveLast": "Al menos un bebé debe seguir activo.",
 
   // onboarding
   "onboarding.welcome": "Bienvenido",
@@ -56,7 +64,7 @@ export const es: Record<keyof typeof en, string> = {
   "home.overdue": "Toma atrasada {x}",
   "home.logFeed": "Registrar una toma",
   "home.logAmount": "Registrar {amount}",
-  "home.logLast": "Registrar la última cantidad, {amount}",
+  "home.logLast": "Última {amount}, registrar de nuevo",
   "home.other": "Otra",
   "home.logDiaper": "Registrar un pañal",
   "home.moreOptions": "Más opciones (hora, nota)",

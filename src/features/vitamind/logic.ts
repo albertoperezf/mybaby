@@ -49,7 +49,8 @@ export function vitaminDWeek(
   }
   const byKey = new Map(days.map((d) => [d.key, d]));
 
-  const vitMeds = [...meds].filter(isVitaminD).sort((a, b) => a.at - b.at);
+  // A dose logged for later today doesn't count as given yet (slack covers a `now` that is up to a minute stale).
+  const vitMeds = [...meds].filter((m) => isVitaminD(m) && m.at <= opts.now + 5 * 60_000).sort((a, b) => a.at - b.at);
   for (const m of vitMeds) {
     const slot = byKey.get(dayKey(m.at, m.tz, opts.dayStartHour));
     if (slot) {

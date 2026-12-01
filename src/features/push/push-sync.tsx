@@ -7,9 +7,10 @@ import { syncPush } from "./client";
 
 /** Keeps scheduled pushes in step with reminders whenever they, quiet hours or connectivity change. */
 export function PushSync() {
-  const { settings } = useApp();
+  const { settings, babies } = useApp();
   const reminders = useReminders();
   const quietKey = JSON.stringify(settings.quietHours);
+  const babiesKey = babies.map((b) => b.id).join(",");
 
   useEffect(() => {
     if (!settings.pushEnabled || !reminders) return;
@@ -20,7 +21,7 @@ export function PushSync() {
       clearTimeout(id);
       window.removeEventListener("online", run);
     };
-  }, [settings.pushEnabled, reminders, quietKey]);
+  }, [settings.pushEnabled, reminders, quietKey, babiesKey]);
 
   return null;
 }

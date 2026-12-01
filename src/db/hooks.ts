@@ -75,6 +75,21 @@ export function useLastDiaper(babyId: ID | null | undefined): Diaper | null | un
   }, [babyId]);
 }
 
+/** Most recent medication matching `match` across the baby's whole history (not just the recent window). */
+export function useLatestMedication(babyId: ID | null | undefined, match: (m: Medication) => boolean): Medication | null | undefined {
+  return useLiveQuery(async () => {
+    if (!babyId) return null;
+    const latest = await db.medications
+      .where("[babyId+at]")
+      .between([babyId, Dexie.minKey], [babyId, Dexie.maxKey])
+      .reverse()
+      .filter((m) => !m.deletedAt && match(m))
+      .first();
+    return latest ?? null;
+    // `match` must be a stable module-level function, so only the baby is a dependency.
+  }, [babyId]);
+}
+
 /** Solid-food entries for a baby, newest first. */
 export function useSolids(babyId: ID | null | undefined): Feeding[] | undefined {
   return useLiveQuery(async () => {

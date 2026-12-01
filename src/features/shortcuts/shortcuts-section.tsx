@@ -33,8 +33,12 @@ export function ShortcutsSection() {
                 aria-label={`${t("shortcuts.copy")}: ${t(label)}`}
                 className="shrink-0 !px-3"
                 onClick={async () => {
-                  await navigator.clipboard?.writeText(url);
-                  toast.show({ message: t("shortcuts.copied") });
+                  try {
+                    await navigator.clipboard.writeText(url);
+                    toast.show({ message: t("shortcuts.copied") });
+                  } catch {
+                    toast.show({ message: t("common.copyFailed") });
+                  }
                 }}
               >
                 <Copy aria-hidden className="size-5" />

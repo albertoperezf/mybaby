@@ -18,10 +18,11 @@ import { I18nProvider, useT, type MessageKey } from "@/i18n";
 import { BRAND } from "@/lib/brand";
 import { requestPersistence } from "@/lib/pwa";
 import { applyTheme } from "@/lib/theme";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { AppContextProvider, type QuickLogOptions } from "./app-context";
 import { BabyAvatar } from "./baby-avatar";
 import { ThemeToggle } from "./theme-toggle";
-import { ToastProvider } from "./ui";
+import { ToastProvider, radioKeyDown } from "./ui";
 
 const NAV: { href: string; label: MessageKey; icon: LucideIcon; also?: string[] }[] = [
   { href: "/app", label: "nav.home", icon: House },
@@ -32,6 +33,19 @@ const NAV: { href: string; label: MessageKey; icon: LucideIcon; also?: string[] 
 ];
 
 const isNightHours = (d = new Date()) => d.getHours() >= 21 || d.getHours() < 6;
+
+const ROUTE_TITLES: [string, MessageKey][] = [
+  ["/app/log", "nav.log"],
+  ["/app/growth", "nav.growth"],
+  ["/app/vaccines", "nav.vaccines"],
+  ["/app/medications", "nav.meds"],
+  ["/app/visits", "nav.visits"],
+  ["/app/milestones", "nav.milestones"],
+  ["/app/foods", "nav.foods"],
+  ["/app/report", "report.title"],
+  ["/app/reminders", "nav.reminders"],
+  ["/app/settings", "nav.settings"],
+];
 
 function useThemeSync(theme: ThemeSetting | undefined, nightAuto: boolean) {
   const [night, setNight] = useState(() => isNightHours());
@@ -75,7 +89,12 @@ function BrandMark() {
 function BabySwitcher({ babies, activeId, onSelect, label }: { babies: Baby[]; activeId: ID; onSelect: (id: ID) => void; label: string }) {
   if (babies.length < 2) return null;
   return (
-    <div role="radiogroup" aria-label={label} className="flex gap-2">
+    <div
+      role="radiogroup"
+      aria-label={label}
+      onKeyDown={(e) => radioKeyDown(e, babies.map((b) => b.id), activeId, onSelect)}
+      className="flex gap-2 lg:flex-wrap"
+    >
       {babies.map((b) => {
         const active = b.id === activeId;
         return (
@@ -84,14 +103,15 @@ function BabySwitcher({ babies, activeId, onSelect, label }: { babies: Baby[]; a
             type="button"
             role="radio"
             aria-checked={active}
+            tabIndex={active ? 0 : -1}
             onClick={() => onSelect(b.id)}
             className={clsx(
-              "flex min-h-12 shrink-0 items-center gap-2 rounded-full border-2 py-1 pl-1.5 pr-4 font-bold transition",
+              "flex min-h-12 max-w-full shrink-0 items-center gap-2 rounded-full border-2 py-1 pl-1.5 pr-4 font-bold transition",
               active ? "border-primary bg-surface shadow-soft" : "border-transparent bg-surface2",
             )}
           >
             <BabyAvatar baby={b} size="sm" />
-            {b.name}
+            <span className="max-w-[11rem] truncate">{b.name}</span>
           </button>
         );
       })}
@@ -169,6 +189,10 @@ function Frame({ settings, babies, baby, children }: FrameProps) {
     if (window.location.search.includes("quick=")) window.history.replaceState(null, "", window.location.pathname);
   }, []);
 
+  // Every screen gets its own tab title so it can be told apart in tabs, history and screen readers.
+  const titleKey = ROUTE_TITLES.find(([prefix]) => pathname.startsWith(prefix))?.[1] ?? "nav.home";
+  useDocumentTitle(`${t(titleKey)} - ${baby.name} - ${BRAND.name}`);
+
   const value = useMemo(
     () => ({ settings, babies, baby, setActiveBaby: (id: ID) => void setSetting("activeBabyId", id), openQuickLog }),
     [settings, babies, baby, openQuickLog],
@@ -192,6 +216,12 @@ function Frame({ settings, babies, baby, children }: FrameProps) {
       <PushSync />
       <VaccineReminderSync />
       <SyncRunner />
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-2xl bg-primary px-5 py-3 font-bold text-primary-fg focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
+        {t("nav.skip")}
+      </a>
       <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
         <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-line bg-surface p-5 lg:flex print:hidden">
           <div className="flex items-center justify-between gap-2">
@@ -230,7 +260,7 @@ function Frame({ settings, babies, baby, children }: FrameProps) {
             <div className="min-w-0 flex-1 overflow-x-auto">{babies.length > 1 ? switcher : <BrandMark />}</div>
             <ThemeToggle toDarkLabel={t("theme.toDark")} toLightLabel={t("theme.toLight")} />
           </header>
-          <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pb-44 pt-4 lg:p-8 lg:pb-28 print:p-0">
+          <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pb-44 pt-4 outline-none lg:p-8 lg:pb-28 print:p-0">
             <div className="min-w-0">
               <DueBanner />
               {children}

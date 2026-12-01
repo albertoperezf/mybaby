@@ -36,7 +36,7 @@ test.describe("feeding log", () => {
     await expect(page.getByText("Logged 4 oz")).toBeVisible();
 
     // Last-used amount is promoted to the primary preset on Home
-    await expect(page.getByRole("button", { name: "Log last amount, 4 oz" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Last 4 oz, log again" })).toBeVisible();
 
     // Log two more distinct amounts (5 oz, 6 oz) and verify the 3 latest appear on Home & Quick Log
     for (const val of ["5", "6"]) {
@@ -46,7 +46,7 @@ test.describe("feeding log", () => {
       await dlg.getByRole("button", { name: "Log feeding" }).click();
       await expect(page.getByText(`Logged ${val} oz`)).toBeVisible();
     }
-    await expect(page.getByRole("button", { name: "Log last amount, 6 oz" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Last 6 oz, log again" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Log 5 oz" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Log 4 oz" })).toBeVisible();
 
@@ -284,7 +284,8 @@ test.describe("light/dark toggle", () => {
     await page.getByText("Is my data really private?").click();
     await expect(page.getByText(/encrypted on your phone before they leave it/)).toBeVisible();
 
-    await page.getByRole("radio", { name: "es", exact: true }).click();
+    await page.getByRole("radio", { name: "Español", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
     await expect(page.getByRole("link", { name: /Abrir MyBabyLog/ }).first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Comparte con tu pareja", level: 3 })).toBeVisible();
 
@@ -787,6 +788,68 @@ test.describe("quick wins: diaper details, solids, search, summary, trends, shor
     await expect(page.getByText(/\/app\?quick=solid$/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Copy link: Log a diaper" })).toBeVisible();
     await expect(page.getByText("iPhone: Siri and Shortcuts")).toBeVisible();
+  });
+});
+
+test.describe("accessibility and edge cases", () => {
+  test.use({ colorScheme: "light" });
+
+  test("skip link, per-screen titles and arrow keys in radio groups", async ({ page }) => {
+    await onboard(page);
+    await expect(page).toHaveTitle(/^Home - Ada - MyBabyLog$/);
+    await page.keyboard.press("Tab");
+    const skip = page.getByRole("link", { name: "Skip to content" });
+    await expect(skip).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("main#main")).toBeFocused();
+
+    await page.getByRole("link", { name: "Log", exact: true }).first().click();
+    await expect(page).toHaveTitle(/^Log - Ada/);
+
+    await openPreferences(page);
+    await expect(page).toHaveTitle(/^Settings - Ada/);
+    const light = page.getByRole("radio", { name: "Light", exact: true });
+    await light.click();
+    await light.press("ArrowRight");
+    await expect(page.getByRole("radio", { name: "Dark", exact: true })).toBeFocused();
+    await expect(page.getByRole("radio", { name: "Dark", exact: true })).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  });
+
+  test("entries can't be logged in the future and the last active baby can't be archived", async ({ page }) => {
+    await onboard(page);
+    await page.getByRole("button", { name: "Quick log" }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByRole("radio", { name: "Diaper", exact: true }).click();
+    await sheet.getByRole("button", { name: "Pick time" }).click();
+    const tomorrow = new Date(Date.now() + 86_400_000);
+    const local = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}T10:00`;
+    await sheet.getByLabel("When").fill(local);
+    await sheet.getByRole("button", { name: "Wet", exact: true }).click();
+    await expect(sheet.getByRole("alert")).toHaveText(/in the future/);
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("link", { name: "Settings" }).first().click();
+    await page.getByRole("button", { name: "Add baby" }).click();
+    const babySheet = page.getByRole("dialog");
+    await babySheet.getByLabel("Name").fill("Bo");
+    await babySheet.getByRole("button", { name: /Save|Add/ }).last().click();
+    await page.getByRole("button", { name: "Archive: Bo" }).click();
+    await page.getByRole("button", { name: "Archive: Ada" }).click();
+    await expect(page.getByText("At least one baby must stay active.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+  });
+
+  test("at 320 px wide nothing scrolls sideways, even with long names", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await onboard(page, "Maximiliano-Alejandro-Bartholomew-Fitzgerald-de-la-Trinidad");
+    for (const route of ["/app", "/app/log", "/app/growth", "/app/medications", "/app/report", "/app/reminders", "/app/foods", "/app/settings"]) {
+      await page.goto(route);
+      await page.waitForTimeout(300);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow, route).toBeLessThanOrEqual(1);
+    }
   });
 });
 

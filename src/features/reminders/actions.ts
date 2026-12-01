@@ -122,6 +122,25 @@ export async function deleteReminder(id: ID): Promise<void> {
   await db.reminders.update(id, { deletedAt: now, enabled: false, updatedAt: now });
 }
 
+/** Undo for deleteReminder: puts back the reminder exactly as it was. */
+export async function restoreReminder(r: Reminder): Promise<void> {
+  await db.reminders.update(r.id, { deletedAt: undefined, enabled: r.enabled, nextFireAt: r.nextFireAt, updatedAt: Date.now() });
+}
+
+/** After quiet hours change, moves pending alerts that now fall inside the quiet window (and back out of it). */
+export async function reapplyQuietHours(): Promise<void> {
+  const now = Date.now();
+  const reminders = (await db.reminders.toArray()).filter((r) => r.enabled && !r.deletedAt && r.respectQuietHours);
+  for (const r of reminders) {
+    if (r.kind === "feeding-interval") {
+      if (r.babyId) await rescheduleFeedingReminder(r.babyId);
+    } else if (r.nextFireAt !== undefined && r.nextFireAt > now && r.schedule.type !== "interval") {
+      const nextFireAt = await firstFire(r.schedule, true);
+      await db.reminders.update(r.id, { nextFireAt, notifiedFor: undefined, updatedAt: now });
+    }
+  }
+}
+
 export async function snoozeReminder(id: ID, minutes: number): Promise<void> {
   await db.reminders.update(id, { nextFireAt: Date.now() + minutes * MIN, updatedAt: Date.now() });
 }

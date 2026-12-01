@@ -54,7 +54,8 @@ export function doseStatus(v: Vaccine, byCode: Map<string, Vaccine>, today: stri
   if (v.skippedOn) return "skipped";
   const from = earliestOn(v, byCode);
   if (from && today < from) return "upcoming";
-  if (v.windowTo && today > v.windowTo) return "past";
+  // A late previous dose can push the earliest date past the window; that dose is a catch-up, not missed.
+  if (v.windowTo && today > v.windowTo && !(from && from > v.windowTo)) return "past";
   return "due";
 }
 
