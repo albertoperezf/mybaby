@@ -214,6 +214,7 @@ test.describe("backup", () => {
     const encText = await readFile(path, "utf8");
     expect(encText).not.toContain("Ada");
     expect(JSON.parse(encText).encrypted).toBe(true);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
 
     // Importing the encrypted file prompts for the passphrase.
     const file = { name: "backup.enc.json", mimeType: "application/json", buffer: Buffer.from(encText) };
@@ -527,6 +528,7 @@ test.describe("doctor visits", () => {
     await sheet.getByRole("button", { name: "Save" }).click();
 
     await expect(page.getByText("Visit saved")).toBeVisible();
+    await expect(sheet).toBeHidden();
     await expect(page.getByText("Well-child checkup")).toBeVisible();
     await expect(page.getByText("0 of 1 asked")).toBeVisible();
 
@@ -539,6 +541,7 @@ test.describe("doctor visits", () => {
     await page.getByRole("button", { name: "Add visit" }).first().click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
+    await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     const box = await dialog.boundingBox();
     expect(box).not.toBeNull();
     if (box) {
@@ -872,6 +875,7 @@ test.describe("quick wins: diaper details, solids, search, summary, trends, shor
     await sheet.getByRole("radio", { name: "Breast", exact: true }).click();
     await sheet.getByRole("radio", { name: "Left", exact: true }).click();
     await sheet.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(sheet).toBeHidden();
     await expect(page.getByText("Next breastfeed: start on Right (last: Left)")).toBeVisible();
   });
 

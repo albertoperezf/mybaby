@@ -216,14 +216,39 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
   } | null>(null);
   const titleId = useId();
   const t = useT();
+  // Keeps the last content on screen while the sheet animates out.
+  const [kept, setKept] = useState<{ title: string; children: ReactNode } | null>(null);
+  if (open && (kept?.title !== title || kept?.children !== children)) setKept({ title, children });
+  const content = open ? { title, children } : kept;
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    dialog.style.transform = "";
+    if (open) {
+      delete dialog.dataset.closing;
+      dialog.style.transform = "";
+      dialog.style.transition = "";
+      if (!dialog.open) dialog.showModal();
+      return;
+    }
+    if (!dialog.open) return;
+    let cancelled = false;
     dialog.style.transition = "";
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+    dialog.dataset.closing = "";
+    const exits = dialog
+      .getAnimations()
+      .filter((a) => a instanceof CSSAnimation && a.animationName.startsWith("sheet-"))
+      .map((a) => a.finished.catch(() => undefined));
+    void Promise.all(exits).then(() => {
+      if (cancelled) return;
+      delete dialog.dataset.closing;
+      dialog.style.transform = "";
+      dialog.close();
+      setKept(null);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [open]);
 
   function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
@@ -283,7 +308,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
     const shouldClose = !cancelled && (state.dy >= 90 || (state.dy >= 40 && velocity > 0.5));
 
     if (shouldClose) {
-      dialog.style.transform = "";
+      // The exit animation continues from the current drag offset.
       dialog.style.transition = "";
       onClose();
     } else {
@@ -303,11 +328,15 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
       className="sheet"
       aria-labelledby={titleId}
       onClose={onClose}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
     >
-      {open && (
+      {content && (
         <div
           className="flex flex-col gap-4 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
           onPointerDown={onPointerDown}
@@ -321,7 +350,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
           </div>
           <div data-sheet-handle className="flex touch-none items-center justify-between gap-3">
             <h2 id={titleId} className="text-xl font-bold">
-              {title}
+              {content.title}
             </h2>
             <button
               type="button"
@@ -332,7 +361,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
               <X aria-hidden className="size-5" />
             </button>
           </div>
-          {children}
+          {content.children}
         </div>
       )}
     </dialog>
