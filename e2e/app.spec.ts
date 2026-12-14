@@ -490,14 +490,19 @@ test.describe("medications", () => {
     await expect(page.getByRole("button", { name: "Load 2 more weeks" })).toHaveCount(0);
   });
 
-  test("daily Vitamin D check-in on Home logs dose, updates 7-day strip, and toggles daily reminder", async ({ page }) => {
+  test("daily Vitamin D in Daily care logs a dose; the strip and reminder are in its details", async ({ page }) => {
     await onboard(page);
-    await expect(page.getByRole("heading", { name: "Daily Vitamin D" })).toBeVisible();
-    await page.getByRole("button", { name: "Give 400 IU" }).click();
+    const card = page.getByRole("region", { name: "Daily care" });
+    await expect(card.getByText("Daily Vitamin D")).toBeVisible();
+    await card.getByRole("button", { name: "Give 400 IU" }).click();
     await expect(page.getByText("Vitamin D logged (400 IU)")).toBeVisible();
-    await expect(page.getByText("1 of 7 days")).toBeVisible();
+    await expect(card.getByRole("button", { name: "Done today · Undo" })).toBeVisible();
 
-    await page.getByRole("switch", { name: "Daily 9:00 AM reminder" }).click();
+    await card.getByRole("button", { name: "Daily Vitamin D: details" }).click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByText("1 of 7 days")).toBeVisible();
+    await sheet.getByRole("switch", { name: "Daily 9:00 AM reminder" }).click();
+    await sheet.getByRole("button", { name: "Close" }).click();
     await page.getByRole("link", { name: "Reminders" }).first().click();
     await expect(page.getByText("Vitamin D for Ada")).toBeVisible();
   });
@@ -886,25 +891,33 @@ test.describe("quick wins: diaper details, solids, search, summary, trends, shor
 test.describe("baths", () => {
   test.use({ colorScheme: "light" });
 
-  test("one tap on the Home card logs a bath (a sponge bath for a newborn), with undo", async ({ page }) => {
+  test("one tap in Daily care logs a bath (a sponge bath for a newborn), with undo; details live in a sheet", async ({ page }) => {
     await onboard(page);
-    const card = page.getByRole("region", { name: "Bath time" });
+    const card = page.getByRole("region", { name: "Daily care" });
     await expect(card.getByText("No baths logged yet")).toBeVisible();
     await card.getByRole("button", { name: "Log a bath" }).click();
     await expect(page.getByText("Bath logged: Sponge bath")).toBeVisible();
     await expect(card.getByText(/^Bathed today · /)).toBeVisible();
-    await expect(card.getByText("1 this week")).toBeVisible();
     await expect(page.getByRole("list", { name: "Today" }).getByText("Sponge bath")).toBeVisible();
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(card.getByText("No baths logged yet")).toBeVisible();
+    await card.getByRole("button", { name: "Log a bath" }).click();
 
-    // Hiding the card is undoable and can be reversed from Settings.
-    await card.getByRole("button", { name: "Hide card" }).click();
-    await expect(page.getByRole("heading", { name: "Bath time" })).toHaveCount(0);
+    await card.getByRole("button", { name: "Bath time: details" }).click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByText("1 this week")).toBeVisible();
+    await expect(sheet.getByText(/three baths a week/)).toBeVisible();
+    await page.waitForTimeout(300);
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    expect(results.violations.map((v) => `bath details: ${v.id} (${v.nodes[0]?.target})`)).toEqual([]);
+
+    // Hiding is undoable and can be reversed from Settings.
+    await sheet.getByRole("button", { name: "Hide Bath time from Home" }).click();
+    await expect(card.getByText("Bath time", { exact: true })).toHaveCount(0);
     await openHomeSettings(page);
-    await page.getByRole("switch", { name: "Show bath card on Home" }).click();
+    await page.getByRole("switch", { name: "Daily care: baths" }).click();
     await page.getByRole("link", { name: "Home" }).first().click();
-    await expect(page.getByRole("heading", { name: "Bath time" })).toBeVisible();
+    await expect(card.getByText("Bath time", { exact: true })).toBeVisible();
   });
 
   test("Quick log records the full details, and the Log can find, edit and delete the bath", async ({ page }) => {
@@ -1013,6 +1026,35 @@ test.describe("baths", () => {
 test.describe("defaults and a leaner Home", () => {
   test.use({ colorScheme: "light" });
 
+  test("one-tap grid has three amounts and three diaper types, sections can be reordered, and compact is suggested for three rings", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await onboard(page);
+    const oneTap = page.getByRole("region", { name: "One-tap log" });
+    await expect(oneTap.getByRole("button")).toHaveCount(6);
+    await expect(oneTap.getByRole("button", { name: "Other" })).toHaveCount(0);
+    await oneTap.getByRole("button", { name: "Log 3 oz" }).click();
+    await expect(oneTap.getByRole("button", { name: "Last 3 oz, log again" })).toBeVisible();
+
+    const today = page.getByRole("list", { name: "Today" });
+    await expect(today).toBeVisible();
+    expect((await today.boundingBox())!.y).toBeGreaterThan((await oneTap.boundingBox())!.y);
+
+    await openHomeSettings(page);
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Move Today up" }).click();
+    await expect(page.getByRole("button", { name: "Move Today up" })).toHaveAttribute("aria-disabled", "true");
+    await page.getByRole("link", { name: "Home" }).first().click();
+    expect((await today.boundingBox())!.y).toBeLessThan((await oneTap.boundingBox())!.y);
+
+    await page.getByRole("button", { name: "Customize trackers" }).click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByRole("button", { name: "Use compact" })).toHaveCount(0);
+    await sheet.getByRole("switch", { name: "Diaper" }).click();
+    await sheet.getByRole("switch", { name: "Nap" }).click();
+    await sheet.getByRole("button", { name: "Use compact" }).click();
+    await expect(sheet.getByRole("radio", { name: "Compact" })).toHaveAttribute("aria-checked", "true");
+    await expect(sheet.getByRole("button", { name: "Use compact" })).toHaveCount(0);
+  });
+
   test("default milk and bath type are used for one-tap logs, and the Today strip can be hidden", async ({ page }) => {
     await onboard(page);
     await openPreferences(page);
@@ -1021,7 +1063,7 @@ test.describe("defaults and a leaner Home", () => {
 
     await page.getByRole("link", { name: "Home" }).first().click();
     await page.getByRole("button", { name: "Log 3 oz" }).click();
-    await page.getByRole("region", { name: "Bath time" }).getByRole("button", { name: "Log a bath" }).click();
+    await page.getByRole("region", { name: "Daily care" }).getByRole("button", { name: "Log a bath" }).click();
     await expect(page.getByText("Bath logged: Tub")).toBeVisible();
     await expect(page.getByRole("list", { name: "Today" })).toBeVisible();
 

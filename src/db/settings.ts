@@ -47,6 +47,7 @@ export function defaultSettings(): SettingsValues {
     bathIntervalDays: 2,
     showBathCard: true,
     showToday: true,
+    homeOrder: ["timers", "oneTap", "care", "today"],
     defaultMilk: "",
     defaultBathType: "",
   };

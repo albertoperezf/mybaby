@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Archive, ChevronDown, Download, FileSpreadsheet, HardDriveDownload, Lock, MessageSquare, Pencil, Plus, Share2, ShieldCheck, Trash2, Upload } from "lucide-react";
+import { Archive, ChevronDown, ChevronUp, Download, FileSpreadsheet, HardDriveDownload, Lock, MessageSquare, Pencil, Plus, Share2, ShieldCheck, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useApp } from "@/components/app-context";
@@ -18,6 +18,7 @@ import { FeedbackSheet } from "@/features/feedback/feedback-sheet";
 import { isEncryptedBackupText } from "@/features/backup/crypto";
 import { SharingSection, useShares } from "@/features/sync/sharing-section";
 import { ShortcutsSection } from "@/features/shortcuts/shortcuts-section";
+import { moveSection, normalizeOrder } from "@/features/home/sections";
 import { normalizeTrackers } from "@/features/home/trackers";
 import { TrackersEditor } from "@/features/home/trackers-editor";
 import { rebaseForBaby } from "@/features/vaccines/repo";
@@ -170,6 +171,7 @@ export default function SettingsPage() {
           ? t("settings.themeDark")
           : t("settings.themeNight");
   const measureLabel = settings.measureUnit === "imperial" ? "lb/in" : "kg/cm";
+  const homeOrder = normalizeOrder(settings.homeOrder);
   const prefSummary = `${settings.locale === "es" ? "Español" : "English"} · ${themeLabel} · ${settings.volumeUnit} · ${measureLabel}`;
   const homeSummary = t("settings.homeSummary", {
     layout: settings.heroLayout === "compact" ? t("tracker.layoutCompact") : t("tracker.layoutRings"),
@@ -460,6 +462,37 @@ export default function SettingsPage() {
               checked={vitDVisible}
               onChange={(v) => void updateBaby(baby.id, { vitaminD: v })}
             />
+            <h3 className="mt-2 text-sm font-semibold">{t("settings.homeOrder")}</h3>
+            <p className="-mt-2 text-xs text-muted">{t("settings.homeOrderHint")}</p>
+            <ol className="flex flex-col gap-2">
+              {homeOrder.map((id, i) => {
+                const name = t(`home.section.${id}`);
+                const move = (step: -1 | 1) => void setSetting("homeOrder", moveSection(homeOrder, id, step));
+                return (
+                  <li key={id} className="flex items-center gap-1 rounded-2xl bg-surface2 py-1 pl-3 pr-1">
+                    <span className="flex-1 text-sm font-semibold">{name}</span>
+                    <button
+                      type="button"
+                      aria-label={t("settings.moveUp", { name })}
+                      aria-disabled={i === 0}
+                      onClick={() => i > 0 && move(-1)}
+                      className="grid size-11 place-items-center rounded-full aria-disabled:opacity-40"
+                    >
+                      <ChevronUp aria-hidden className="size-5" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t("settings.moveDown", { name })}
+                      aria-disabled={i === homeOrder.length - 1}
+                      onClick={() => i < homeOrder.length - 1 && move(1)}
+                      className="grid size-11 place-items-center rounded-full aria-disabled:opacity-40"
+                    >
+                      <ChevronDown aria-hidden className="size-5" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
           </MobileAccordionCard>
         </div>
 

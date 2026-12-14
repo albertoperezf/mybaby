@@ -205,6 +205,7 @@ export type ThemeSetting = "system" | "light" | "dark" | "night";
 export type Locale = "en" | "es";
 export type HomeTracker = "feed" | "diaper" | "nap" | "bath";
 export type HeroLayout = "rings" | "compact";
+export type HomeSection = "timers" | "oneTap" | "care" | "today";
 
 export interface SettingsValues {
   deviceId: string;
@@ -237,6 +238,8 @@ export interface SettingsValues {
   showBathCard: boolean;
   /** The "Today" strip of entries on Home. */
   showToday: boolean;
+  /** Order of the Home sections below the trackers. */
+  homeOrder: HomeSection[];
   /** Milk type new bottle feeds start with; "" = none. */
   defaultMilk: MilkType | "";
   /** Bath type new baths start with; "" = automatic (sponge for newborns, then the last one used). */

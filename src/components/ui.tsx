@@ -79,8 +79,12 @@ export function PageTitle({ children, action }: { children: ReactNode; action?: 
   );
 }
 
-export function SectionTitle({ children }: { children: ReactNode }) {
-  return <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{children}</h2>;
+export function SectionTitle({ children, id }: { children: ReactNode; id?: string }) {
+  return (
+    <h2 id={id} className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">
+      {children}
+    </h2>
+  );
 }
 
 // ---- Form controls ---------------------------------------------------------

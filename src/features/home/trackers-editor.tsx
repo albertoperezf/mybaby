@@ -1,8 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { useApp } from "@/components/app-context";
-import { Segmented, Sheet, Switch } from "@/components/ui";
+import { Button, Segmented, Sheet, Switch } from "@/components/ui";
 import { setSetting } from "@/db/settings";
 import type { HomeTracker } from "@/db/types";
 import { BATH_INTERVALS } from "@/features/bath/logic";
@@ -11,11 +11,19 @@ import { DIAPER_INTERVALS, HOME_TRACKERS, MAX_TRACKERS, NAP_WINDOWS, normalizeTr
 
 const hours = (min: number) => `${min / 60}h`;
 
+const PHONE = "(max-width: 480px)";
+const subscribePhone = (cb: () => void) => {
+  const media = window.matchMedia(PHONE);
+  media.addEventListener("change", cb);
+  return () => media.removeEventListener("change", cb);
+};
+
 /** Switches for the Home trackers (1 to 3) plus the interval each one counts toward. */
 export function TrackersEditor() {
   const { settings } = useApp();
   const t = useT();
   const active = normalizeTrackers(settings.homeTrackers);
+  const narrow = useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE).matches, () => false);
 
   return (
     <div className="flex flex-col gap-3">
@@ -31,6 +39,14 @@ export function TrackersEditor() {
           ]}
         />
       </div>
+      {settings.heroLayout === "rings" && active.length === MAX_TRACKERS && narrow && (
+        <div className="flex flex-col gap-2 rounded-2xl border border-line p-3">
+          <p className="text-sm">{t("tracker.compactTip")}</p>
+          <Button className="self-start !min-h-11 !text-sm" onClick={() => void setSetting("heroLayout", "compact")}>
+            {t("tracker.useCompact")}
+          </Button>
+        </div>
+      )}
       <p className="text-sm text-muted">{t("tracker.customizeHint")}</p>
       {HOME_TRACKERS.map((id: HomeTracker) => {
         const on = active.includes(id);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { moveSection, normalizeOrder } from "@/features/home/sections";
 import { awakeWindowMin, normalizeTrackers, toggleTracker } from "@/features/home/trackers";
 
 describe("home trackers", () => {
@@ -20,5 +21,19 @@ describe("home trackers", () => {
   it("uses a longer awake window as the baby grows", () => {
     const windows = [0, 27, 28, 89, 90, 179, 180, 269, 270, 400].map(awakeWindowMin);
     expect(windows).toEqual([60, 60, 90, 90, 120, 120, 150, 150, 180, 180]);
+  });
+});
+
+describe("home section order", () => {
+  it("keeps every section once, in the saved order, with missing ones appended", () => {
+    expect(normalizeOrder(undefined)).toEqual(["timers", "oneTap", "care", "today"]);
+    expect(normalizeOrder(["today", "bogus", "today", "care"])).toEqual(["today", "care", "timers", "oneTap"]);
+  });
+
+  it("moves a section one step and ignores moves past either end", () => {
+    const order = normalizeOrder(undefined);
+    expect(moveSection(order, "today", -1)).toEqual(["timers", "oneTap", "today", "care"]);
+    expect(moveSection(order, "timers", -1)).toBe(order);
+    expect(moveSection(order, "today", 1)).toBe(order);
   });
 });
