@@ -19,11 +19,12 @@ const STATE_STROKE: Record<RingState, string> = {
   asleep: "var(--sleep)",
 };
 
-const TONE_INK: Record<HomeTracker, string> = { feed: "text-feed-ink", diaper: "text-diaper-ink", nap: "text-sleep-ink" };
+const TONE_INK: Record<HomeTracker, string> = { feed: "text-feed-ink", diaper: "text-diaper-ink", nap: "text-sleep-ink", bath: "text-bath-ink" };
 const TONE_PILL: Record<HomeTracker, string> = {
   feed: "bg-feed-tint text-feed-ink",
   diaper: "bg-diaper-tint text-diaper-ink",
   nap: "bg-sleep-tint text-sleep-ink",
+  bath: "bg-bath-tint text-bath-ink",
 };
 
 const RING_BOX: Record<TrackerSize, string> = {

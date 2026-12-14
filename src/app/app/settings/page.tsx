@@ -46,11 +46,12 @@ function BabyMeasureSummary({ babyId, unit }: { babyId: string; unit: "imperial"
   return <p className="mt-0.5 text-xs text-muted">{parts.join(" · ")}</p>;
 }
 
-type CsvKind = "feedings" | "diapers" | "measurements" | "vaccines" | "sleeps" | "medications" | "visits" | "milestones";
+type CsvKind = "feedings" | "diapers" | "measurements" | "vaccines" | "sleeps" | "medications" | "visits" | "milestones" | "baths";
 const CSV_EXPORTS: [CsvKind, MessageKey][] = [
   ["feedings", "stats.feedings"],
   ["diapers", "stats.diapers"],
   ["sleeps", "timer.sleep"],
+  ["baths", "bath.plural"],
   ["measurements", "nav.growth"],
   ["vaccines", "nav.vaccines"],
   ["medications", "nav.meds"],
@@ -408,6 +409,13 @@ export default function SettingsPage() {
                 <p className="text-xs text-muted">{t("settings.showTimersHint")}</p>
               </div>
               <Switch checked={settings.showTimers} onChange={(v) => void setSetting("showTimers", v)} label={t("settings.showTimers")} />
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface2 p-3">
+              <div>
+                <p className="text-sm font-semibold">{t("bath.settingsLabel")}</p>
+                <p className="text-xs text-muted">{t("bath.settingsHint")}</p>
+              </div>
+              <Switch checked={settings.showBathCard} onChange={(v) => void setSetting("showBathCard", v)} label={t("bath.settingsLabel")} />
             </div>
             <div className="flex flex-col gap-2">
               <h3 className="text-sm font-semibold">{t("tracker.customizeTitle")}</h3>

@@ -873,6 +873,99 @@ test.describe("quick wins: diaper details, solids, search, summary, trends, shor
   });
 });
 
+test.describe("baths", () => {
+  test.use({ colorScheme: "light" });
+
+  test("one tap on the Home card logs a bath (a sponge bath for a newborn), with undo", async ({ page }) => {
+    await onboard(page);
+    const card = page.getByRole("region", { name: "Bath time" });
+    await expect(card.getByText("No baths logged yet")).toBeVisible();
+    await card.getByRole("button", { name: "Log a bath" }).click();
+    await expect(page.getByText("Bath logged: Sponge bath")).toBeVisible();
+    await expect(card.getByText(/^Bathed today · /)).toBeVisible();
+    await expect(card.getByText("1 this week")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Today" }).getByText("Sponge bath")).toBeVisible();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(card.getByText("No baths logged yet")).toBeVisible();
+
+    // Hiding the card is undoable and can be reversed from Settings.
+    await card.getByRole("button", { name: "Hide card" }).click();
+    await expect(page.getByRole("heading", { name: "Bath time" })).toHaveCount(0);
+    await openPreferences(page);
+    await page.getByRole("switch", { name: "Show bath card on Home" }).click();
+    await page.getByRole("link", { name: "Home" }).first().click();
+    await expect(page.getByRole("heading", { name: "Bath time" })).toBeVisible();
+  });
+
+  test("Quick log records the full details, and the Log can find, edit and delete the bath", async ({ page }) => {
+    await onboard(page);
+    await page.getByRole("button", { name: "Quick log" }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByRole("radio", { name: "Bath", exact: true }).click();
+    await expect(sheet.getByText(/sponge baths are recommended/)).toBeVisible();
+    await sheet.getByRole("button", { name: "Tub", exact: true }).click();
+    await sheet.getByRole("button", { name: "10 min", exact: true }).click();
+    await sheet.getByRole("switch", { name: "Hair washed" }).click();
+    await sheet.getByRole("button", { name: "More details" }).click();
+    for (const chip of ["Soap", "Shampoo", "Dry", "Calm"]) await sheet.getByRole("button", { name: chip, exact: true }).click();
+    await expect(sheet.getByRole("button", { name: "Shampoo", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await sheet.getByLabel("Note").fill("Loved the splashing");
+    await page.waitForTimeout(300);
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    expect(results.violations.map((v) => `bath tab: ${v.id} (${v.nodes[0]?.target})`)).toEqual([]);
+    await sheet.getByRole("button", { name: "Log bath" }).click();
+    await expect(page.getByText("Bath logged: Tub")).toBeVisible();
+
+    await page.getByRole("link", { name: "Log", exact: true }).first().click();
+    await expect(page.getByText("Bath · Tub · hair washed · 10 min")).toBeVisible();
+    await expect(page.getByText("Soap · Shampoo · Dry · Calm · Loved the splashing")).toBeVisible();
+
+    await page.getByRole("button", { name: /Search & filter/ }).click();
+    await page.getByLabel("Search entries").fill("shampoo");
+    await expect(page.getByText("Bath · Tub · hair washed · 10 min")).toBeVisible();
+    await page.getByLabel("Search entries").fill("");
+    await page.getByLabel("Show").selectOption("bath");
+    await expect(page.getByText("Bath · Tub · hair washed · 10 min")).toBeVisible();
+
+    await page.getByRole("button", { name: "Edit" }).first().click();
+    const edit = page.getByRole("dialog");
+    await expect(edit.getByRole("heading", { name: "Edit bath" })).toBeVisible();
+    await expect(edit.getByRole("button", { name: "Soap", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await edit.getByRole("button", { name: "Shower", exact: true }).click();
+    await edit.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Bath · Shower · hair washed · 10 min")).toBeVisible();
+
+    await page.getByRole("button", { name: "Delete" }).first().click();
+    await expect(page.getByText("Bath · Shower · hair washed · 10 min")).toHaveCount(0);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByText("Bath · Shower · hair washed · 10 min")).toBeVisible();
+  });
+
+  test("bath can be a Home tracker, within the limit of three", async ({ page }) => {
+    await onboard(page);
+    await page.getByRole("button", { name: "Customize trackers" }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByRole("switch", { name: "Bath" }).click();
+    await expect(sheet.getByRole("radiogroup", { name: "Days between baths" })).toBeVisible();
+    await sheet.getByRole("switch", { name: "Diaper" }).click();
+    await expect(sheet.getByRole("switch", { name: "Nap" })).toBeDisabled();
+    await expect(sheet.getByText("Up to three at a time. Turn one off to pick another.")).toBeVisible();
+    await sheet.getByRole("button", { name: "Close" }).click();
+
+    await expect(page.getByText("No baths yet")).toBeVisible();
+    await page.getByRole("button", { name: "Log a bath" }).click();
+    await expect(page.getByRole("img", { name: /^Last bath .* ago$/ })).toBeVisible();
+  });
+
+  test("a home-screen link opens Quick log on the Bath tab", async ({ page }) => {
+    await onboard(page);
+    await page.goto("/app?quick=bath");
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByRole("radio", { name: "Bath", exact: true })).toHaveAttribute("aria-checked", "true");
+    await expect(sheet.getByRole("button", { name: "Log bath" })).toBeVisible();
+  });
+});
+
 test.describe("accessibility and edge cases", () => {
   test.use({ colorScheme: "light" });
 

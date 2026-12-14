@@ -8,6 +8,7 @@ const LINKS = [
   { quick: "feed", label: "shortcuts.feed" },
   { quick: "diaper", label: "shortcuts.diaper" },
   { quick: "sleep", label: "shortcuts.sleep" },
+  { quick: "bath", label: "shortcuts.bath" },
   { quick: "solid", label: "shortcuts.solid" },
 ] as const satisfies readonly { quick: string; label: MessageKey }[];
 

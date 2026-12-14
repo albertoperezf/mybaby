@@ -4,7 +4,7 @@ import Dexie from "dexie";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo } from "react";
 import { db } from "./schema";
-import type { Baby, Diaper, DoctorVisit, Feeding, ID, Measurement, Medication, Milestone, Reminder, Sleep, Vaccine } from "./types";
+import type { Baby, Bath, Diaper, DoctorVisit, Feeding, ID, Measurement, Medication, Milestone, Reminder, Sleep, Vaccine } from "./types";
 import { isMilkFeeding } from "./types";
 
 const FOREVER = Number.MAX_SAFE_INTEGER;
@@ -70,6 +70,34 @@ export function useLastDiaper(babyId: ID | null | undefined): Diaper | null | un
       .where("[babyId+at]")
       .between([babyId, Dexie.minKey], [babyId, Dexie.maxKey])
       .filter((d) => !d.deletedAt)
+      .last();
+    return last ?? null;
+  }, [babyId]);
+}
+
+export function useBaths(babyId: ID | null | undefined, since = 0): Bath[] | undefined {
+  return useLiveQuery(
+    async () =>
+      babyId
+        ? (
+            await db.baths
+              .where("[babyId+at]")
+              .between([babyId, since], [babyId, FOREVER])
+              .filter((b) => !b.deletedAt)
+              .toArray()
+          ).reverse()
+        : [],
+    [babyId, since],
+  );
+}
+
+export function useLastBath(babyId: ID | null | undefined): Bath | null | undefined {
+  return useLiveQuery(async () => {
+    if (!babyId) return null;
+    const last = await db.baths
+      .where("[babyId+at]")
+      .between([babyId, Dexie.minKey], [babyId, Dexie.maxKey])
+      .filter((b) => !b.deletedAt)
       .last();
     return last ?? null;
   }, [babyId]);
@@ -245,7 +273,7 @@ export function useMedications(babyId: ID | null | undefined, since = 0): Medica
 export function useHasOlderLogs(babyId: ID | null | undefined, before: number): boolean | undefined {
   return useLiveQuery(async () => {
     if (!babyId || before <= 0) return false;
-    const [feed, diaper, sleep, med] = await Promise.all([
+    const [feed, diaper, sleep, med, bath] = await Promise.all([
       db.feedings
         .where("[babyId+at]")
         .between([babyId, 0], [babyId, before], true, false)
@@ -266,8 +294,13 @@ export function useHasOlderLogs(babyId: ID | null | undefined, before: number): 
         .between([babyId, 0], [babyId, before], true, false)
         .filter((m) => !m.deletedAt)
         .first(),
+      db.baths
+        .where("[babyId+at]")
+        .between([babyId, 0], [babyId, before], true, false)
+        .filter((b) => !b.deletedAt)
+        .first(),
     ]);
-    return Boolean(feed || diaper || sleep || med);
+    return Boolean(feed || diaper || sleep || med || bath);
   }, [babyId, before]);
 }
 
@@ -285,7 +318,8 @@ export function useEntryCount(): number | undefined {
       (await db.sleeps.count()) +
       (await db.medications.count()) +
       (await db.visits.count()) +
-      (await db.milestones.count()),
+      (await db.milestones.count()) +
+      (await db.baths.count()),
     [],
   );
 }

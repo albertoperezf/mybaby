@@ -20,7 +20,7 @@ import { BRAND } from "@/lib/brand";
 import { requestPersistence } from "@/lib/pwa";
 import { applyTheme } from "@/lib/theme";
 import { useDocumentTitle } from "@/lib/use-document-title";
-import { AppContextProvider, type QuickLogOptions } from "./app-context";
+import { AppContextProvider, type QuickLogOptions, type QuickTab } from "./app-context";
 import { BabyAvatar } from "./baby-avatar";
 import { LoadError, type LoadProblem } from "./load-error";
 import { ThemeToggle } from "./theme-toggle";
@@ -204,20 +204,21 @@ type FrameProps = {
 function Frame({ settings, babies, baby, children }: FrameProps) {
   const t = useT();
   const pathname = usePathname();
-  const [quick, setQuick] = useState<QuickLogOptions & { open: boolean; tab: "feed" | "diaper" | "sleep" }>(() => {
-    // Home-screen / Siri Shortcut deep links: /app?quick=feed, diaper, sleep or solid
+  const [quick, setQuick] = useState<QuickLogOptions & { open: boolean; tab: QuickTab }>(() => {
+    // Home-screen / Siri Shortcut deep links: /app?quick=feed, diaper, sleep, bath or solid
     const q = new URLSearchParams(window.location.search).get("quick");
-    const tab = q === "diaper" ? "diaper" : q === "sleep" ? "sleep" : "feed";
-    return { open: q === "feed" || q === "diaper" || q === "sleep" || q === "solid", tab, solid: q === "solid" };
+    const tab: QuickTab = q === "diaper" || q === "sleep" || q === "bath" ? q : "feed";
+    return { open: q === "feed" || q === "diaper" || q === "sleep" || q === "bath" || q === "solid", tab, solid: q === "solid" };
   });
 
   const openQuickLog = useCallback((opts?: QuickLogOptions) => {
     setQuick({
       open: true,
-      tab: opts?.editSleepId ? "sleep" : opts?.editDiaperId ? "diaper" : (opts?.tab ?? "feed"),
+      tab: opts?.editSleepId ? "sleep" : opts?.editDiaperId ? "diaper" : opts?.editBathId ? "bath" : (opts?.tab ?? "feed"),
       editFeedingId: opts?.editFeedingId,
       editSleepId: opts?.editSleepId,
       editDiaperId: opts?.editDiaperId,
+      editBathId: opts?.editBathId,
       solid: opts?.solid,
     });
   }, []);
@@ -350,8 +351,11 @@ function Frame({ settings, babies, baby, children }: FrameProps) {
         editFeedingId={quick.editFeedingId}
         editSleepId={quick.editSleepId}
         editDiaperId={quick.editDiaperId}
+        editBathId={quick.editBathId}
         solid={quick.solid}
-        onClose={() => setQuick((q) => ({ ...q, open: false, editFeedingId: undefined, editSleepId: undefined, editDiaperId: undefined, solid: undefined }))}
+        onClose={() =>
+          setQuick((q) => ({ ...q, open: false, editFeedingId: undefined, editSleepId: undefined, editDiaperId: undefined, editBathId: undefined, solid: undefined }))
+        }
       />
     </AppContextProvider>
   );

@@ -1,18 +1,18 @@
 "use client";
 
 import clsx from "clsx";
-import { Moon, SlidersHorizontal } from "lucide-react";
+import { Bath, Moon, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { useApp, useNow } from "@/components/app-context";
 import { DiaperIcon } from "@/components/activity-icons";
 import { BabyAvatar } from "@/components/baby-avatar";
 import { BottleIllustration } from "@/components/illustrations";
-import { useActiveSleep, useLastDiaper, useLastFeeding, useLastSleepEnd, useReminders } from "@/db/hooks";
+import { useActiveSleep, useLastBath, useLastDiaper, useLastFeeding, useLastSleepEnd, useReminders } from "@/db/hooks";
 import { dayPart, feedRatio, feedState, type FeedState } from "@/features/feeding/progress";
 import { formatDurationShort } from "@/features/timers/timer-store";
 import { useLocale, useT } from "@/i18n";
 import { formatAge } from "@/lib/age";
-import { MIN, formatClock, formatElapsed, toDateInput } from "@/lib/time";
+import { MIN, formatClock, formatElapsed, formatElapsedLong, toDateInput } from "@/lib/time";
 import { formatVolume } from "@/lib/units";
 import { ageInDays } from "@/lib/who";
 import { TrackerCard, loadingView, type TrackerSize, type TrackerView } from "./tracker-card";
@@ -171,7 +171,52 @@ function NapTracker(props: TrackerProps) {
   return <TrackerCard view={view} {...props} />;
 }
 
-const TRACKER_VIEWS = { feed: FeedTracker, diaper: DiaperTracker, nap: NapTracker };
+/** Days since the last bath, counted toward the chosen bath interval. */
+function BathTracker(props: TrackerProps) {
+  const { baby, settings } = useApp();
+  const t = useT();
+  const locale = useLocale();
+  const last = useLastBath(baby.id);
+  const now = useNow(60_000, last?.id);
+  const stateText = useStateText(t("tracker.due.bath"));
+  if (last === undefined) return <TrackerCard view={loadingView("bath", t("tracker.bath"))} {...props} />;
+
+  const intervalMin = settings.bathIntervalDays * 24 * 60;
+  const ratio = last ? feedRatio(now - last.at, intervalMin) : null;
+  const state = ratio === null ? "fresh" : feedState(ratio);
+  const elapsed = last ? formatElapsedLong(now - last.at) : "";
+  const dueAt = last ? last.at + intervalMin * MIN : 0;
+  const when = !last
+    ? ""
+    : toDateInput(last.at) === toDateInput(now)
+      ? formatClock(last.at, locale)
+      : new Intl.DateTimeFormat(locale, { weekday: "short", hour: "numeric", minute: "2-digit" }).format(last.at);
+
+  const view: TrackerView = {
+    id: "bath",
+    name: t("tracker.bath"),
+    ariaLabel: last ? t("tracker.ariaBath", { x: elapsed }) : t("tracker.noBaths"),
+    ratio,
+    state,
+    value: last ? elapsed : null,
+    valueKey: last?.id,
+    sub: t("tracker.sinceBath"),
+    detailLabel: t("tracker.lastBath"),
+    detail: last ? `${t(`bath.type.${last.type}`)} · ${when}` : "",
+    stateText: stateText(state),
+    extra: !last
+      ? undefined
+      : dueAt <= now
+        ? t("tracker.bathOverdue", { x: formatElapsedLong(now - dueAt) })
+        : t("tracker.nextBath", { x: formatElapsedLong(dueAt - now + MIN - 1) }),
+    emptyTitle: t("tracker.noBaths"),
+    emptyHint: t("tracker.noBathsHint"),
+    icon: <Bath aria-hidden />,
+  };
+  return <TrackerCard view={view} {...props} />;
+}
+
+const TRACKER_VIEWS = { feed: FeedTracker, diaper: DiaperTracker, nap: NapTracker, bath: BathTracker };
 const COLUMNS: Record<TrackerSize, string> = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3" };
 
 /** At a glance: time since the last feed, diaper change and nap (1 to 3, chosen per device). */

@@ -31,6 +31,8 @@ describe("database upgrade", () => {
     // New tables are usable straight away.
     await db.shares.put({ babyId: "B1", secret: "s", cursor: 0, state: "ok", createdAt: 1 });
     expect(await db.shares.count()).toBe(1);
+    await db.baths.put({ id: "BA1", babyId: "B1", at: 5, tz: "UTC", type: "tub", createdAt: 1, updatedAt: 1 });
+    expect(await db.baths.where("[babyId+at]").between(["B1", 0], ["B1", 10]).count()).toBe(1);
     db.close();
   });
 });

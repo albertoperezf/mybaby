@@ -1,7 +1,7 @@
 import type { z } from "zod";
 import type { AppDB } from "@/db/schema";
 import type { ID, Share, SyncKnown } from "@/db/types";
-import { babySchema, diaperSchema, feedingSchema, measurementSchema, medicationSchema, milestoneSchema, sleepSchema, vaccineSchema, visitSchema } from "@/db/zod";
+import { babySchema, bathSchema, diaperSchema, feedingSchema, measurementSchema, medicationSchema, milestoneSchema, sleepSchema, vaccineSchema, visitSchema } from "@/db/zod";
 import { observeVersion } from "@/lib/clock";
 import { decryptPayload, deriveKeys, encryptPayload, newSecret, rowKey, type SyncKeys } from "./crypto";
 import { SyncHttpError, type Transport, type WireItem } from "./api";
@@ -19,6 +19,7 @@ const SCHEMAS = {
   vaccines: vaccineSchema,
   visits: visitSchema,
   milestones: milestoneSchema,
+  baths: bathSchema,
 } satisfies Record<string, z.ZodType>;
 type SyncTable = keyof typeof SCHEMAS;
 export const SYNC_TABLES = Object.keys(SCHEMAS) as SyncTable[];

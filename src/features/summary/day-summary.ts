@@ -1,5 +1,6 @@
-import type { Diaper, DiaperType, Feeding, Medication } from "@/db/types";
+import type { Bath, Diaper, DiaperType, Feeding, Medication } from "@/db/types";
 import { isMilkFeeding } from "@/db/types";
+import { bathDetails } from "@/features/bath/logic";
 import { formatDose, translateMedUnit } from "@/features/medications/logic";
 import { formatDurationShort } from "@/features/timers/timer-store";
 import type { TFn } from "@/i18n";
@@ -12,6 +13,7 @@ export interface DaySummaryInput {
   feedings: Feeding[];
   diapers: Diaper[];
   medications: Medication[];
+  baths?: Bath[];
   sleep: { totalSec: number; count: number };
   unit: "oz" | "ml";
   locale: string;
@@ -66,6 +68,10 @@ export function buildDaySummary(i: DaySummaryInput): string {
     const meds = byTime(i.medications).map((m) => `${m.name} ${formatDose(m.dose, translateMedUnit(m.unit, t))} (${formatClock(m.at, locale)})`);
     lines.push(t("summary.meds", { list: meds.join(", ") }));
   }
+
+  const baths = byTime(i.baths ?? []);
+  if (baths.length === 1) lines.push(t("summary.bath", { at: formatClock(baths[0].at, locale), details: bathDetails(baths[0], t).toLowerCase() }));
+  else if (baths.length > 1) lines.push(t("summary.baths", { n: baths.length }));
 
   if (lines.length === 1) lines.push(t("summary.none"));
   lines.push("", t("summary.footer"));

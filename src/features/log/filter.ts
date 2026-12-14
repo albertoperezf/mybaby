@@ -1,4 +1,4 @@
-export type LogFilter = "all" | "feed" | "diaper" | "sleep" | "med";
+export type LogFilter = "all" | "feed" | "diaper" | "sleep" | "med" | "bath";
 export type LogKind = Exclude<LogFilter, "all">;
 
 export const matchesFilter = (kind: LogKind, filter: LogFilter) => filter === "all" || kind === filter;

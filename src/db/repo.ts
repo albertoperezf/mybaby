@@ -1,7 +1,7 @@
 import { ulid } from "ulid";
 import { db } from "./schema";
 import { deviceId, getSetting, setSetting } from "./settings";
-import type { Baby, Diaper, DiaperType, DoctorVisit, Feeding, ID, Measurement, Medication, Sleep, VisitQuestion } from "./types";
+import type { Baby, Bath, Diaper, DiaperType, DoctorVisit, Feeding, ID, Measurement, Medication, Sleep, VisitQuestion } from "./types";
 import { deviceTz } from "@/lib/time";
 import { nextVersion } from "@/lib/clock";
 
@@ -48,9 +48,9 @@ export async function setBabyArchived(id: ID, archived: boolean): Promise<void> 
 export async function deleteBabyForever(id: ID): Promise<void> {
   await db.transaction(
     "rw",
-    [db.babies, db.feedings, db.diapers, db.measurements, db.sleeps, db.medications, db.vaccines, db.visits, db.milestones, db.reminders, db.settings, db.shares, db.syncKnown],
+    [db.babies, db.feedings, db.diapers, db.measurements, db.sleeps, db.medications, db.vaccines, db.visits, db.milestones, db.baths, db.reminders, db.settings, db.shares, db.syncKnown],
     async () => {
-      for (const table of [db.feedings, db.diapers, db.measurements, db.sleeps, db.medications, db.vaccines, db.visits, db.milestones, db.syncKnown]) {
+      for (const table of [db.feedings, db.diapers, db.measurements, db.sleeps, db.medications, db.vaccines, db.visits, db.milestones, db.baths, db.syncKnown]) {
         await table.where("babyId").equals(id).delete();
       }
       await db.shares.delete(id);
@@ -148,6 +148,21 @@ export async function addDiapers(babyIds: ID[], type: DiaperType, at = Date.now(
 
 export async function updateDiaper(id: ID, patch: Partial<Pick<Diaper, "at" | "type" | "note" | "color" | "consistency" | "rash">>): Promise<void> {
   await db.diapers.update(id, { ...patch, updatedAt: nextVersion() });
+}
+
+// ---- baths -----------------------------------------------------------------
+
+export type BathInput = Pick<Bath, "at" | "type" | "durationMin" | "hairWashed" | "products" | "skin" | "mood" | "note">;
+
+export async function addBaths(babyIds: ID[], input: BathInput): Promise<Bath[]> {
+  const base = await stamp();
+  const rows: Bath[] = babyIds.map((babyId) => ({ id: ulid(), babyId, tz: deviceTz(), ...input, ...base }));
+  await db.baths.bulkAdd(rows);
+  return rows;
+}
+
+export async function updateBath(id: ID, patch: Partial<BathInput>): Promise<void> {
+  await db.baths.update(id, { ...patch, updatedAt: nextVersion() });
 }
 
 // ---- measurements ----------------------------------------------------------
@@ -255,7 +270,7 @@ export async function toggleVisitQuestion(visitId: ID, questionId: string): Prom
 
 // ---- generic soft delete / undo -------------------------------------------
 
-type SoftTable = "feedings" | "diapers" | "measurements" | "sleeps" | "medications" | "visits";
+type SoftTable = "feedings" | "diapers" | "measurements" | "sleeps" | "medications" | "visits" | "baths";
 
 export async function softDelete(table: SoftTable, ids: ID[]): Promise<void> {
   const now = Date.now();

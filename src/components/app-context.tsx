@@ -3,11 +3,14 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { Baby, ID, SettingsValues } from "@/db/types";
 
+export type QuickTab = "feed" | "diaper" | "sleep" | "bath";
+
 export interface QuickLogOptions {
-  tab?: "feed" | "diaper" | "sleep";
+  tab?: QuickTab;
   editFeedingId?: ID;
   editSleepId?: ID;
   editDiaperId?: ID;
+  editBathId?: ID;
   /** Opens the feed tab on solid food. */
   solid?: boolean;
 }

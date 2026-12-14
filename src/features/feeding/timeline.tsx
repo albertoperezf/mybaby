@@ -1,17 +1,17 @@
 "use client";
 
-import { Droplet, Heart, Moon, Pill } from "lucide-react";
+import { Bath as BathIcon, Droplet, Heart, Moon, Pill } from "lucide-react";
 import { BottleIcon, DiaperIcon, bottleFillLevel } from "@/components/activity-icons";
 import { useApp } from "@/components/app-context";
 import { Card, SectionTitle } from "@/components/ui";
-import type { Diaper, DiaperType, Feeding, Medication, Sleep } from "@/db/types";
+import type { Bath, Diaper, DiaperType, Feeding, Medication, Sleep } from "@/db/types";
 import { formatDose, translateMedUnit } from "@/features/medications/logic";
 import { formatDurationShort } from "@/features/timers/timer-store";
 import { useLocale, useT, type MessageKey } from "@/i18n";
 import { formatClock } from "@/lib/time";
 import { formatVolume } from "@/lib/units";
 
-type TileKind = "feed" | "breast" | "pump" | "diaper" | "sleep" | "med";
+type TileKind = "feed" | "breast" | "pump" | "diaper" | "sleep" | "med" | "bath";
 
 interface TileEntry {
   kind: TileKind;
@@ -29,20 +29,23 @@ const TILE_STYLE: Record<TileKind, string> = {
   diaper: "bg-diaper-tint text-diaper-ink",
   sleep: "bg-sleep-tint text-sleep-ink",
   med: "bg-remind-tint text-remind-ink",
+  bath: "bg-bath-tint text-bath-ink",
 };
 
-/** Today's feedings, diapers, sleeps and medications as a scrollable strip, newest first. */
+/** Today's feedings, diapers, sleeps, medications and baths as a scrollable strip, newest first. */
 export function TodayTimeline({
   feedings,
   diapers,
   sleeps = [],
   medications = [],
+  baths = [],
   dayStart,
 }: {
   feedings: Feeding[];
   diapers: Diaper[];
   sleeps?: Sleep[];
   medications?: Medication[];
+  baths?: Bath[];
   dayStart: number;
 }) {
   const { settings } = useApp();
@@ -104,6 +107,14 @@ export function TodayTimeline({
         id: m.id,
         label: formatDose(m.dose, translateMedUnit(m.unit, t)),
       })),
+    ...baths
+      .filter((b) => b.at >= dayStart)
+      .map((b) => ({
+        kind: "bath" as TileKind,
+        at: b.at,
+        id: b.id,
+        label: t(`bath.type.${b.type}`),
+      })),
   ].sort((a, b) => b.at - a.at);
 
   if (entries.length === 0) return null;
@@ -128,6 +139,7 @@ export function TodayTimeline({
             {e.kind === "diaper" && e.diaperType && <DiaperIcon type={e.diaperType} className="size-5 text-diaper" />}
             {e.kind === "sleep" && <Moon aria-hidden className="size-5 text-sleep" />}
             {e.kind === "med" && <Pill aria-hidden className="size-5 text-remind" />}
+            {e.kind === "bath" && <BathIcon aria-hidden className="size-5 text-bath" />}
             <span className="text-sm font-extrabold tabular-nums">{e.label}</span>
             <span className="text-xs font-semibold opacity-85">{formatClock(e.at, locale)}</span>
           </li>

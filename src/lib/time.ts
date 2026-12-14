@@ -51,6 +51,14 @@ export function formatElapsed(ms: number): string {
   return h === 0 ? `${m}m` : `${h}h ${String(m).padStart(2, "0")}m`;
 }
 
+/** Like formatElapsed, but whole days once past a day: "2d 3h". For things measured in days, like baths. */
+export function formatElapsedLong(ms: number): string {
+  if (ms < DAY) return formatElapsed(ms);
+  const d = Math.floor(ms / DAY);
+  const h = Math.floor((ms % DAY) / HOUR);
+  return h === 0 ? `${d}d` : `${d}d ${h}h`;
+}
+
 export function formatClock(at: number, locale: string): string {
   return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(at);
 }

@@ -86,6 +86,28 @@ export interface Sleep extends Base {
   note?: string;
 }
 
+export const BATH_TYPES = ["tub", "sponge", "topTail", "shower"] as const;
+export type BathType = (typeof BATH_TYPES)[number];
+export const BATH_PRODUCTS = ["soap", "shampoo", "lotion", "oil"] as const;
+export type BathProduct = (typeof BATH_PRODUCTS)[number];
+export const BATH_SKIN = ["dry", "rash", "cradleCap", "cord"] as const;
+export type BathSkin = (typeof BATH_SKIN)[number];
+export const BATH_MOODS = ["calm", "happy", "fussy"] as const;
+export type BathMood = (typeof BATH_MOODS)[number];
+
+export interface Bath extends Base {
+  at: number;
+  tz: string;
+  type: BathType;
+  durationMin?: number;
+  hairWashed?: boolean;
+  products?: BathProduct[];
+  /** Skin observations; none means it looked fine. */
+  skin?: BathSkin[];
+  mood?: BathMood;
+  note?: string;
+}
+
 export interface Medication extends Base {
   name: string;
   dose: number;
@@ -181,7 +203,7 @@ export interface QuietHours {
 
 export type ThemeSetting = "system" | "light" | "dark" | "night";
 export type Locale = "en" | "es";
-export type HomeTracker = "feed" | "diaper" | "nap";
+export type HomeTracker = "feed" | "diaper" | "nap" | "bath";
 export type HeroLayout = "rings" | "compact";
 
 export interface SettingsValues {
@@ -210,6 +232,9 @@ export interface SettingsValues {
   diaperIntervalMin: number;
   /** Awake window before the next nap, in minutes; 0 = typical window for the baby's age. */
   napWindowMin: number;
+  /** Days between baths the bath tracker counts toward. */
+  bathIntervalDays: number;
+  showBathCard: boolean;
 }
 
 export type SettingKey = keyof SettingsValues;
@@ -248,6 +273,7 @@ export const DATA_TABLES = [
   "vaccines",
   "visits",
   "milestones",
+  "baths",
   "reminders",
 ] as const;
 export type DataTableName = (typeof DATA_TABLES)[number];

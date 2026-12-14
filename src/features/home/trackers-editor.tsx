@@ -5,8 +5,9 @@ import { useApp } from "@/components/app-context";
 import { Segmented, Sheet, Switch } from "@/components/ui";
 import { setSetting } from "@/db/settings";
 import type { HomeTracker } from "@/db/types";
+import { BATH_INTERVALS } from "@/features/bath/logic";
 import { useT } from "@/i18n";
-import { DIAPER_INTERVALS, HOME_TRACKERS, NAP_WINDOWS, normalizeTrackers, toggleTracker } from "./trackers";
+import { DIAPER_INTERVALS, HOME_TRACKERS, MAX_TRACKERS, NAP_WINDOWS, normalizeTrackers, toggleTracker } from "./trackers";
 
 const hours = (min: number) => `${min / 60}h`;
 
@@ -33,17 +34,32 @@ export function TrackersEditor() {
       <p className="text-sm text-muted">{t("tracker.customizeHint")}</p>
       {HOME_TRACKERS.map((id: HomeTracker) => {
         const on = active.includes(id);
+        const full = !on && active.length >= MAX_TRACKERS;
         return (
           <div key={id} className="flex flex-col gap-3 rounded-2xl bg-surface2 p-3">
             <div className="flex items-center justify-between gap-3">
-              <p className="text-sm font-semibold">{t(`tracker.${id}`)}</p>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold">{t(`tracker.${id}`)}</p>
+                {full && <p className="text-xs text-muted">{t("tracker.maxThree")}</p>}
+              </div>
               <Switch
                 checked={on}
-                disabled={on && active.length === 1}
+                disabled={(on && active.length === 1) || full}
                 onChange={(next) => void setSetting("homeTrackers", toggleTracker(active, id, next))}
                 label={t(`tracker.${id}`)}
               />
             </div>
+            {on && id === "bath" && (
+              <Option label={t("tracker.bathEvery")}>
+                <Segmented
+                  className="!bg-surface"
+                  label={t("tracker.bathEvery")}
+                  value={settings.bathIntervalDays}
+                  onChange={(v) => void setSetting("bathIntervalDays", v)}
+                  options={BATH_INTERVALS.map((n) => ({ value: n as number, label: t("tracker.everyDays", { n }) }))}
+                />
+              </Option>
+            )}
             {on && id === "diaper" && (
               <Option label={t("tracker.diaperEvery")}>
                 <Segmented

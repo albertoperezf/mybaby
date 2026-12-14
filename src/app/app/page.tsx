@@ -1,6 +1,7 @@
 "use client";
 
 import { Hero } from "@/features/home/hero";
+import { BathCard } from "@/features/bath/bath-card";
 import { QuickActions } from "@/features/feeding/quick-actions";
 import { TodayTimeline } from "@/features/feeding/timeline";
 import { useRecent } from "@/features/feeding/use-recent";
@@ -11,8 +12,8 @@ import { useT } from "@/i18n";
 
 export default function HomePage() {
   const t = useT();
-  const { feedings, diapers, sleeps, medications, summary, now } = useRecent(8);
-  const ready = summary && feedings && diapers && sleeps && medications;
+  const { feedings, diapers, sleeps, medications, baths, summary, now } = useRecent(8);
+  const ready = summary && feedings && diapers && sleeps && medications && baths;
 
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -25,11 +26,13 @@ export default function HomePage() {
         {ready ? (
           <>
             <VitaminDCard medications={medications} now={now} />
+            <BathCard baths={baths} now={now} />
             <TodayTimeline
               feedings={feedings}
               diapers={diapers}
               sleeps={sleeps}
               medications={medications}
+              baths={baths}
               dayStart={summary[summary.length - 1].start}
             />
           </>

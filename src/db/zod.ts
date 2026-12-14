@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { EXPORT_SCHEMA_VERSION } from "@/db/schema";
+import { BATH_MOODS, BATH_PRODUCTS, BATH_SKIN, BATH_TYPES } from "@/db/types";
 
 // The production CSP forbids eval; skip zod's JIT (and its eval probe, which logs a CSP violation).
 z.config({ jitless: true });
@@ -67,6 +68,19 @@ export const diaperSchema = z.object({
   color: z.enum(["yellow", "green", "brown", "black", "red", "white"]).optional(),
   consistency: z.enum(["runny", "soft", "formed", "hard"]).optional(),
   rash: z.boolean().optional(),
+});
+
+export const bathSchema = z.object({
+  ...owned,
+  at: ts,
+  tz,
+  type: z.enum(BATH_TYPES),
+  durationMin: z.number().int().positive().max(120).optional(),
+  hairWashed: z.boolean().optional(),
+  products: z.array(z.enum(BATH_PRODUCTS)).max(BATH_PRODUCTS.length).optional(),
+  skin: z.array(z.enum(BATH_SKIN)).max(BATH_SKIN.length).optional(),
+  mood: z.enum(BATH_MOODS).optional(),
+  note,
 });
 
 export const measurementSchema = z.object({
@@ -183,6 +197,7 @@ export const dataSchema = z.object({
   vaccines: z.array(vaccineSchema).default([]),
   visits: z.array(visitSchema).default([]),
   milestones: z.array(milestoneSchema).default([]),
+  baths: z.array(bathSchema).default([]),
   reminders: z.array(reminderSchema).default([]),
 });
 

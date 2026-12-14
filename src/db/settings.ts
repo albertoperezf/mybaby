@@ -44,6 +44,8 @@ export function defaultSettings(): SettingsValues {
     heroLayout: "rings",
     diaperIntervalMin: 180,
     napWindowMin: 0,
+    bathIntervalDays: 2,
+    showBathCard: true,
   };
 }
 

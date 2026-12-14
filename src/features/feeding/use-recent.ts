@@ -2,11 +2,11 @@
 
 import { useMemo } from "react";
 import { useNow, useApp } from "@/components/app-context";
-import { useDiapers, useFeedings, useMedications, useSleeps } from "@/db/hooks";
+import { useBaths, useDiapers, useFeedings, useMedications, useSleeps } from "@/db/hooks";
 import { addLogicalDays, deviceTz, startOfLogicalDay } from "@/lib/time";
 import { summarizeDays } from "./stats";
 
-/** Feedings, diapers, sleeps, medications and per-day summaries for the last `days` logical days. */
+/** Feedings, diapers, sleeps, medications, baths and per-day summaries for the last `days` logical days. */
 export function useRecent(days: number) {
   const { baby, settings } = useApp();
   const now = useNow(60_000);
@@ -18,6 +18,7 @@ export function useRecent(days: number) {
   const diapers = useDiapers(baby.id, since);
   const sleeps = useSleeps(baby.id, since);
   const medications = useMedications(baby.id, since);
+  const baths = useBaths(baby.id, since);
 
   const summary = useMemo(
     () =>
@@ -27,5 +28,5 @@ export function useRecent(days: number) {
     [feedings, diapers, days, tz, settings.dayStartHour, now],
   );
 
-  return { feedings, diapers, sleeps, medications, summary, now, since };
+  return { feedings, diapers, sleeps, medications, baths, summary, now, since };
 }

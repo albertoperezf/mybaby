@@ -8,7 +8,7 @@ import { vaccineName } from "@/features/vaccines/labels";
 import { toCsv } from "./csv";
 import type { BackupFile } from "@/db/zod";
 
-export type CsvKind = "feedings" | "diapers" | "measurements" | "vaccines" | "sleeps" | "medications" | "visits" | "milestones";
+export type CsvKind = "feedings" | "diapers" | "measurements" | "vaccines" | "sleeps" | "medications" | "visits" | "milestones" | "baths";
 
 export interface BackupOptions {
   /** Limit export to a single baby (used for caregiver share-by-file). */
@@ -23,7 +23,7 @@ export async function buildBackup(opts: BackupOptions = {}): Promise<BackupFile>
   const { babyId, includeSettings = true, since } = opts;
   const sinceIso = since !== undefined ? new Date(since).toISOString().slice(0, 10) : undefined;
 
-  const [allBabies, allFeedings, allDiapers, allMeasurements, allSleeps, allMeds, allVaccines, allVisits, allMilestones, allReminders] =
+  const [allBabies, allFeedings, allDiapers, allMeasurements, allSleeps, allMeds, allVaccines, allVisits, allMilestones, allBaths, allReminders] =
     await Promise.all([
       db.babies.toArray(),
       db.feedings.toArray(),
@@ -34,6 +34,7 @@ export async function buildBackup(opts: BackupOptions = {}): Promise<BackupFile>
       db.vaccines.toArray(),
       db.visits.toArray(),
       db.milestones.toArray(),
+      db.baths.toArray(),
       db.reminders.toArray(),
     ]);
 
@@ -50,6 +51,7 @@ export async function buildBackup(opts: BackupOptions = {}): Promise<BackupFile>
   const vaccines = byBaby(allVaccines);
   const visits = byBaby(allVisits).filter((v) => sinceIso === undefined || v.visitedOn >= sinceIso);
   const milestones = byBaby(allMilestones);
+  const baths = byBaby(allBaths).filter((b) => since === undefined || b.at >= since);
   const reminders = byBaby(allReminders);
 
   const settings = includeSettings
@@ -84,6 +86,7 @@ export async function buildBackup(opts: BackupOptions = {}): Promise<BackupFile>
       vaccines,
       visits,
       milestones,
+      baths,
       // Push bookkeeping belongs to this device only.
       reminders: reminders.map((r) => {
         const copy = { ...r };
@@ -154,6 +157,31 @@ export async function buildCsv(kind: CsvKind): Promise<string> {
         note: d.note ?? "",
       }));
     return toCsv(["id", "baby_id", "baby_name", "time_iso", "tz", "type", "color", "consistency", "rash", "note"], rows, ["baby_name", "note"]);
+  }
+
+  if (kind === "baths") {
+    const rows = (await db.baths.toArray())
+      .filter((b) => !b.deletedAt)
+      .sort((a, b) => a.at - b.at)
+      .map((b) => ({
+        id: b.id,
+        baby_id: b.babyId,
+        baby_name: name(b.babyId),
+        time_iso: isoTime(b.at),
+        tz: b.tz,
+        bath_type: b.type,
+        duration_min: b.durationMin ?? "",
+        hair_washed: b.hairWashed ? "yes" : "",
+        products: (b.products ?? []).join(";"),
+        skin: (b.skin ?? []).join(";"),
+        mood: b.mood ?? "",
+        note: b.note ?? "",
+      }));
+    return toCsv(
+      ["id", "baby_id", "baby_name", "time_iso", "tz", "bath_type", "duration_min", "hair_washed", "products", "skin", "mood", "note"],
+      rows,
+      ["baby_name", "note"],
+    );
   }
 
   if (kind === "vaccines") {

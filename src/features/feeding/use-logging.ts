@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { useToast } from "@/components/ui";
-import { addDiapers, addFeedings, addSleeps, softDelete, type DiaperDetails, type FeedingInput } from "@/db/repo";
+import { addBaths, addDiapers, addFeedings, addSleeps, softDelete, type BathInput, type DiaperDetails, type FeedingInput } from "@/db/repo";
 import type { DiaperType, ID } from "@/db/types";
 import { rescheduleFeedingReminder } from "@/features/reminders/actions";
 import { formatDurationShort } from "@/features/timers/timer-store";
@@ -65,5 +65,17 @@ export function useLogging() {
     [t, toast],
   );
 
-  return { logFeeding, logDiaper, logSleep };
+  const logBath = useCallback(
+    async (babyIds: ID[], input: BathInput) => {
+      const rows = await addBaths(babyIds, input);
+      toast.show({
+        message: t("bath.logged", { type: t(`bath.type.${input.type}`) }),
+        actionLabel: t("common.undo"),
+        onAction: () => softDelete("baths", rows.map((r) => r.id)),
+      });
+    },
+    [t, toast],
+  );
+
+  return { logFeeding, logDiaper, logSleep, logBath };
 }

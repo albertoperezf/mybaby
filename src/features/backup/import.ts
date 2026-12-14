@@ -4,6 +4,7 @@ import { getSetting, deviceId, setSetting } from "@/db/settings";
 import { DATA_TABLES, type DataTableName, type ID, type Reminder, type VaccineScheduleId } from "@/db/types";
 import {
   backupSchema,
+  bathSchema,
   diaperSchema,
   feedingSchema,
   measurementSchema,
@@ -88,7 +89,7 @@ export async function mergeData(data: BackupData, mode: "merge" | "replace", str
     const babyIds = new Set<ID>((await db.babies.toCollection().primaryKeys()) as ID[]);
     data.babies.forEach((b) => babyIds.add(b.id));
     const payload: Record<DataTableName, Row[]> = { ...data, reminders } as unknown as Record<DataTableName, Row[]>;
-    for (const name of DATA_TABLES) await mergeTable(name, payload[name].map((r) => clampFuture(r, now)), strategy, summary, babyIds);
+    for (const name of DATA_TABLES) await mergeTable(name, (payload[name] ?? []).map((r) => clampFuture(r, now)), strategy, summary, babyIds);
   });
   if (mode === "replace") {
     // Shared babies: forget what was exchanged so everything is pushed again and re-read from the partner.
@@ -139,6 +140,7 @@ export function detectCsvKind(header: string[]): CsvKind | null {
   if (h.has("code") && h.has("achieved_on")) return "milestones";
   if (h.has("code") && (h.has("given_on") || h.has("due_on"))) return "vaccines";
   if (h.has("time_iso") && h.has("dose") && h.has("unit")) return "medications";
+  if (h.has("time_iso") && h.has("bath_type")) return "baths";
   if (h.has("time_iso") && h.has("type")) return "diapers";
   if (h.has("time_iso") && (h.has("amount_ml") || h.has("amount_oz") || h.has("kind"))) return "feedings";
   if (h.has("date") && (h.has("weight_g") || h.has("weight_kg") || h.has("length_mm") || h.has("head_mm"))) return "measurements";
@@ -264,6 +266,20 @@ export async function importCsvText(text: string, fallbackBabyId: ID): Promise<I
         color: r.color || undefined,
         consistency: r.consistency || undefined,
         rash: r.rash === "yes" ? true : undefined,
+        note: r.note ? unguardText(r.note) : undefined,
+      });
+    } else if (kind === "baths") {
+      const list = (v: string | undefined) => (v ? v.split(";").map((s) => s.trim()).filter(Boolean) : undefined);
+      result = bathSchema.safeParse({
+        ...common,
+        at: Date.parse(r.time_iso),
+        tz: r.tz || deviceTz(),
+        type: r.bath_type,
+        durationMin: num(r.duration_min),
+        hairWashed: r.hair_washed === "yes" ? true : undefined,
+        products: list(r.products),
+        skin: list(r.skin),
+        mood: r.mood || undefined,
         note: r.note ? unguardText(r.note) : undefined,
       });
     } else {

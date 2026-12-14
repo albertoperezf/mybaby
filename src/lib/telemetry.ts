@@ -10,6 +10,7 @@ export type FeatureEvent =
   | "growth_logged"
   | "medication_logged"
   | "vitamin_d_logged"
+  | "bath_logged"
   | "visit_logged"
   | "milestone_logged"
   | "report_printed"

@@ -1,6 +1,6 @@
 "use client";
 
-import { Droplet, Heart, Moon, Pencil, Pill, Search, Share2, Trash2, Utensils } from "lucide-react";
+import { Bath as BathIcon, Droplet, Heart, Moon, Pencil, Pill, Search, Share2, Trash2, Utensils } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BottleIcon, DiaperIcon, bottleFillLevel } from "@/components/activity-icons";
 import { useApp } from "@/components/app-context";
@@ -8,8 +8,9 @@ import { Button, Card, Field, PageTitle, inputClass, useToast } from "@/componen
 import { EmptyState, MoonIllustration } from "@/components/illustrations";
 import { useHasOlderLogs } from "@/db/hooks";
 import { restore, softDelete } from "@/db/repo";
-import type { Diaper, Feeding, Medication, Sleep } from "@/db/types";
+import type { Bath, Diaper, Feeding, Medication, Sleep } from "@/db/types";
 import { isMilkFeeding } from "@/db/types";
+import { bathDetails, bathExtras } from "@/features/bath/logic";
 import { rescheduleFeedingReminder } from "@/features/reminders/actions";
 import { StatTiles } from "@/features/feeding/stat-tiles";
 import { summarizeSleepToday } from "@/features/feeding/stats";
@@ -28,7 +29,8 @@ type Entry =
   | { kind: "feed"; at: number; tz: string; row: Feeding }
   | { kind: "diaper"; at: number; tz: string; row: Diaper }
   | { kind: "sleep"; at: number; tz: string; row: Sleep }
-  | { kind: "med"; at: number; tz: string; row: Medication };
+  | { kind: "med"; at: number; tz: string; row: Medication }
+  | { kind: "bath"; at: number; tz: string; row: Bath };
 
 /** Days (with entries) shown before older ones are collapsed. */
 const RECENT_DAYS = 3;
@@ -46,16 +48,17 @@ export default function LogPage() {
   const [jump, setJump] = useState("");
   const scrolledTo = useRef("");
   const [editingMed, setEditingMed] = useState<Medication | undefined>();
-  const { feedings, diapers, sleeps, medications, summary, now, since } = useRecent(days);
+  const { feedings, diapers, sleeps, medications, baths, summary, now, since } = useRecent(days);
   const hasOlder = useHasOlderLogs(baby.id, since);
 
   const groups = useMemo(() => {
-    if (!feedings || !diapers || !sleeps || !medications) return undefined;
+    if (!feedings || !diapers || !sleeps || !medications || !baths) return undefined;
     const entries: Entry[] = [
       ...feedings.map((row) => ({ kind: "feed" as const, at: row.at, tz: row.tz, row })),
       ...diapers.map((row) => ({ kind: "diaper" as const, at: row.at, tz: row.tz, row })),
       ...sleeps.map((row) => ({ kind: "sleep" as const, at: row.startedAt, tz: row.tz, row })),
       ...medications.map((row) => ({ kind: "med" as const, at: row.at, tz: row.tz, row })),
+      ...baths.map((row) => ({ kind: "bath" as const, at: row.at, tz: row.tz, row })),
     ].sort((a, b) => b.at - a.at);
     const map = new Map<string, Entry[]>();
     for (const e of entries) {
@@ -63,11 +66,10 @@ export default function LogPage() {
       map.set(key, [...(map.get(key) ?? []), e]);
     }
     return [...map.entries()];
-  }, [feedings, diapers, sleeps, medications, settings.dayStartHour]);
+  }, [feedings, diapers, sleeps, medications, baths, settings.dayStartHour]);
 
   async function remove(e: Entry) {
-    const table =
-      e.kind === "feed" ? "feedings" : e.kind === "diaper" ? "diapers" : e.kind === "sleep" ? "sleeps" : "medications";
+    const table = ({ feed: "feedings", diaper: "diapers", sleep: "sleeps", med: "medications", bath: "baths" } as const)[e.kind];
     await softDelete(table, [e.row.id]);
     if (e.kind === "feed" && isMilkFeeding(e.row)) await rescheduleFeedingReminder(baby.id);
     toast.show({
@@ -87,6 +89,7 @@ export default function LogPage() {
     if (e.kind === "diaper") parts.push(t(`diaper.${e.row.type}` as MessageKey), detailText(e));
     if (e.kind === "sleep") parts.push(t("timer.sleepLabel"));
     if (e.kind === "med") parts.push(e.row.name);
+    if (e.kind === "bath") parts.push(t("tracker.bath"), bathDetails(e.row, t), bathExtras(e.row, t));
     parts.push(e.row.note ?? "");
     return parts.join(" ");
   }
@@ -103,6 +106,10 @@ export default function LogPage() {
       if (e.row.color) parts.push(t(`diaper.color.${e.row.color}` as MessageKey));
       if (e.row.consistency) parts.push(t(`diaper.consistency.${e.row.consistency}` as MessageKey));
       if (e.row.rash) parts.push(t("diaper.rash"));
+    }
+    if (e.kind === "bath") {
+      const extras = bathExtras(e.row, t);
+      if (extras) parts.push(extras);
     }
     if (e.row.note) parts.push(e.row.note);
     return parts.join(" · ");
@@ -162,6 +169,7 @@ export default function LogPage() {
       feedings: today(feedings),
       diapers: today(diapers),
       medications: today(medications),
+      baths: today(baths),
       sleep: summarizeSleepToday(sleeps ?? [], summary[summary.length - 1].start, now),
       unit: settings.volumeUnit,
       locale,
@@ -233,6 +241,7 @@ export default function LogPage() {
                       <option value="diaper">{t("log.filter.diaper")}</option>
                       <option value="sleep">{t("log.filter.sleep")}</option>
                       <option value="med">{t("log.filter.med")}</option>
+                      <option value="bath">{t("log.filter.bath")}</option>
                     </select>
                   )}
                 </Field>
@@ -295,15 +304,18 @@ export default function LogPage() {
                       ? "bg-sleep-tint text-sleep-ink"
                       : e.kind === "diaper"
                         ? "bg-diaper-tint text-diaper-ink"
-                        : e.kind === "med" || e.row.kind === "pump"
-                          ? "bg-remind-tint text-remind-ink"
-                          : "bg-feed-tint text-feed-ink";
+                        : e.kind === "bath"
+                          ? "bg-bath-tint text-bath-ink"
+                          : e.kind === "med" || e.row.kind === "pump"
+                            ? "bg-remind-tint text-remind-ink"
+                            : "bg-feed-tint text-feed-ink";
                   return (
                     <li key={e.row.id} className="flex items-center gap-3 border-b border-line p-3 last:border-b-0">
                       <span className={`grid size-11 shrink-0 place-items-center rounded-full ${iconStyle}`}>
                         {e.kind === "sleep" && <Moon aria-hidden className="size-5" />}
                         {e.kind === "diaper" && <DiaperIcon type={e.row.type} className="size-5" />}
                         {e.kind === "med" && <Pill aria-hidden className="size-5" />}
+                        {e.kind === "bath" && <BathIcon aria-hidden className="size-5" />}
                         {e.kind === "feed" && e.row.kind === "breast" && <Heart aria-hidden className="size-5" />}
                         {e.kind === "feed" && e.row.kind === "pump" && <Droplet aria-hidden className="size-5" />}
                         {e.kind === "feed" && e.row.kind === "solid" && <Utensils aria-hidden className="size-5" />}
@@ -319,7 +331,9 @@ export default function LogPage() {
                               ? t(`diaper.${e.row.type}` as MessageKey)
                               : e.kind === "med"
                                 ? `${e.row.name} · ${formatDose(e.row.dose, translateMedUnit(e.row.unit, t))}`
-                                : e.row.endedAt
+                                : e.kind === "bath"
+                                  ? `${t("tracker.bath")} · ${bathDetails(e.row, t)}`
+                                  : e.row.endedAt
                                   ? `${t("timer.sleepLabel")} · ${formatDurationShort((e.row.endedAt - e.row.startedAt) / 1000)}`
                                   : t("timer.activeSleep")}
                           <span className="ml-2 font-normal text-muted">
@@ -341,7 +355,9 @@ export default function LogPage() {
                               ? openQuickLog({ editSleepId: e.row.id })
                               : e.kind === "diaper"
                                 ? openQuickLog({ editDiaperId: e.row.id })
-                                : setEditingMed(e.row)
+                                : e.kind === "bath"
+                                  ? openQuickLog({ editBathId: e.row.id })
+                                  : setEditingMed(e.row)
                         }
                       >
                         <Pencil aria-hidden className="size-5" />

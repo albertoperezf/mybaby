@@ -1,6 +1,7 @@
 import Dexie, { type Table } from "dexie";
 import type {
   Baby,
+  Bath,
   Diaper,
   DoctorVisit,
   Feeding,
@@ -25,6 +26,7 @@ export class AppDB extends Dexie {
   vaccines!: Table<Vaccine, string>;
   visits!: Table<DoctorVisit, string>;
   milestones!: Table<Milestone, string>;
+  baths!: Table<Bath, string>;
   reminders!: Table<Reminder, string>;
   settings!: Table<SettingRow, string>;
   shares!: Table<Share, string>;
@@ -54,6 +56,9 @@ export class AppDB extends Dexie {
       shares: "babyId",
       syncKnown: "key, babyId",
     });
+    this.version(5).stores({
+      baths: "id, babyId, [babyId+at], updatedAt",
+    });
   }
 }
 
@@ -61,4 +66,4 @@ export class AppDB extends Dexie {
 export const db = new AppDB();
 
 /** Bump when the exported JSON shape changes. */
-export const EXPORT_SCHEMA_VERSION = 3;
+export const EXPORT_SCHEMA_VERSION = 4;
