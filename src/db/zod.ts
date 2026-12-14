@@ -161,7 +161,7 @@ export const scheduleSchema = z.discriminatedUnion("type", [
 export const reminderSchema = z.object({
   id,
   babyId: id.optional(),
-  kind: z.enum(["feeding-interval", "medication", "vitamin", "appointment", "vaccine", "custom"]),
+  kind: z.enum(["feeding-interval", "medication", "vitamin", "appointment", "vaccine", "bath", "custom"]),
   title: z.string().max(200),
   schedule: scheduleSchema,
   enabled: z.boolean(),
@@ -184,6 +184,10 @@ export const exportedSettingsSchema = z
     dayStartHour: z.number().int().min(0).max(23),
     showBreastPump: z.boolean(),
     showTimers: z.boolean(),
+    showToday: z.boolean(),
+    showBathCard: z.boolean(),
+    defaultMilk: z.enum(["", "formula", "breastmilk", "mixed"]),
+    defaultBathType: z.enum(["", ...BATH_TYPES]),
   })
   .partial();
 

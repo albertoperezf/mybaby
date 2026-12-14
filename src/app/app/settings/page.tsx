@@ -11,13 +11,14 @@ import { useBabies, useMeasurements } from "@/db/hooks";
 import { addBaby, deleteBabyForever, setBabyArchived, updateBaby } from "@/db/repo";
 import { db } from "@/db/schema";
 import { setSetting } from "@/db/settings";
-import type { Baby } from "@/db/types";
+import { BATH_TYPES, type Baby, type BathType, type MilkType } from "@/db/types";
 import { BabySheet } from "@/features/babies/baby-form";
 import { DecryptBackupSheet, ExportBackupSheet } from "@/features/backup/backup-sheets";
 import { FeedbackSheet } from "@/features/feedback/feedback-sheet";
 import { isEncryptedBackupText } from "@/features/backup/crypto";
 import { SharingSection, useShares } from "@/features/sync/sharing-section";
 import { ShortcutsSection } from "@/features/shortcuts/shortcuts-section";
+import { normalizeTrackers } from "@/features/home/trackers";
 import { TrackersEditor } from "@/features/home/trackers-editor";
 import { rebaseForBaby } from "@/features/vaccines/repo";
 import { shouldShowVitaminD } from "@/features/vitamind/logic";
@@ -60,6 +61,19 @@ const CSV_EXPORTS: [CsvKind, MessageKey][] = [
 ];
 
 /** Collapsible accordion card on mobile (< lg); always expanded regular card on desktop. */
+/** A labelled on/off setting with a one-line explanation. */
+function ToggleRow({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface2 p-3">
+      <div>
+        <p className="text-sm font-semibold">{label}</p>
+        <p className="text-xs text-muted">{hint}</p>
+      </div>
+      <Switch checked={checked} onChange={onChange} label={label} />
+    </div>
+  );
+}
+
 function MobileAccordionCard({
   id,
   title,
@@ -157,6 +171,12 @@ export default function SettingsPage() {
           : t("settings.themeNight");
   const measureLabel = settings.measureUnit === "imperial" ? "lb/in" : "kg/cm";
   const prefSummary = `${settings.locale === "es" ? "Español" : "English"} · ${themeLabel} · ${settings.volumeUnit} · ${measureLabel}`;
+  const homeSummary = t("settings.homeSummary", {
+    layout: settings.heroLayout === "compact" ? t("tracker.layoutCompact") : t("tracker.layoutRings"),
+    trackers: normalizeTrackers(settings.homeTrackers)
+      .map((id) => t(`tracker.${id}`))
+      .join(", "),
+  });
   const backupSummary = settings.lastBackupAt
     ? t("settings.lastBackup", { at: formatDayTime(settings.lastBackupAt, locale) })
     : t("settings.neverBackedUp");
@@ -381,46 +401,65 @@ export default function SettingsPage() {
                 </select>
               )}
             </Field>
-            <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface2 p-3">
-              <div>
-                <p className="text-sm font-semibold">{t("vitD.settingsLabel", { name: baby.name })}</p>
-                <p className="text-xs text-muted">{t("vitD.settingsHint")}</p>
-              </div>
-              <Switch
-                checked={vitDVisible}
-                onChange={(v) => void updateBaby(baby.id, { vitaminD: v })}
-                label={t("vitD.settingsLabel", { name: baby.name })}
-              />
-            </div>
-            <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface2 p-3">
-              <div>
-                <p className="text-sm font-semibold">{t("settings.showBreastPump")}</p>
-                <p className="text-xs text-muted">{settings.showTimers ? t("settings.showBreastPumpHint") : t("settings.showBreastPumpHintNoTimers")}</p>
-              </div>
-              <Switch
-                checked={settings.showBreastPump}
-                onChange={(v) => void setSetting("showBreastPump", v)}
-                label={t("settings.showBreastPump")}
-              />
-            </div>
-            <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface2 p-3">
-              <div>
-                <p className="text-sm font-semibold">{t("settings.showTimers")}</p>
-                <p className="text-xs text-muted">{t("settings.showTimersHint")}</p>
-              </div>
-              <Switch checked={settings.showTimers} onChange={(v) => void setSetting("showTimers", v)} label={t("settings.showTimers")} />
-            </div>
-            <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface2 p-3">
-              <div>
-                <p className="text-sm font-semibold">{t("bath.settingsLabel")}</p>
-                <p className="text-xs text-muted">{t("bath.settingsHint")}</p>
-              </div>
-              <Switch checked={settings.showBathCard} onChange={(v) => void setSetting("showBathCard", v)} label={t("bath.settingsLabel")} />
-            </div>
+            <ToggleRow
+              label={t("settings.showBreastPump")}
+              hint={settings.showTimers ? t("settings.showBreastPumpHint") : t("settings.showBreastPumpHintNoTimers")}
+              checked={settings.showBreastPump}
+              onChange={(v) => void setSetting("showBreastPump", v)}
+            />
+            <Field label={t("settings.defaultMilk")} hint={t("settings.defaultMilkHint")}>
+              {(id, hintId) => (
+                <select
+                  id={id}
+                  aria-describedby={hintId}
+                  className={inputClass}
+                  value={settings.defaultMilk}
+                  onChange={(e) => setSetting("defaultMilk", e.target.value as MilkType | "")}
+                >
+                  <option value="">{t("settings.notSet")}</option>
+                  {(["formula", "breastmilk", "mixed"] as const).map((m) => (
+                    <option key={m} value={m}>
+                      {t(`quick.${m}`)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <Field label={t("settings.defaultBath")} hint={t("settings.defaultBathHint")}>
+              {(id, hintId) => (
+                <select
+                  id={id}
+                  aria-describedby={hintId}
+                  className={inputClass}
+                  value={settings.defaultBathType}
+                  onChange={(e) => setSetting("defaultBathType", e.target.value as BathType | "")}
+                >
+                  <option value="">{t("settings.auto")}</option>
+                  {BATH_TYPES.map((b) => (
+                    <option key={b} value={b}>
+                      {t(`bath.type.${b}`)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          </MobileAccordionCard>
+
+          <MobileAccordionCard title={t("settings.home")} summary={homeSummary} gapClass="gap-3">
             <div className="flex flex-col gap-2">
               <h3 className="text-sm font-semibold">{t("tracker.customizeTitle")}</h3>
               <TrackersEditor />
             </div>
+            <h3 className="mt-2 text-sm font-semibold">{t("settings.homeSections")}</h3>
+            <ToggleRow label={t("settings.showTimers")} hint={t("settings.showTimersHint")} checked={settings.showTimers} onChange={(v) => void setSetting("showTimers", v)} />
+            <ToggleRow label={t("settings.showToday")} hint={t("settings.showTodayHint")} checked={settings.showToday} onChange={(v) => void setSetting("showToday", v)} />
+            <ToggleRow label={t("bath.settingsLabel")} hint={t("bath.settingsHint")} checked={settings.showBathCard} onChange={(v) => void setSetting("showBathCard", v)} />
+            <ToggleRow
+              label={t("vitD.settingsLabel", { name: baby.name })}
+              hint={t("vitD.settingsHint")}
+              checked={vitDVisible}
+              onChange={(v) => void updateBaby(baby.id, { vitaminD: v })}
+            />
           </MobileAccordionCard>
         </div>
 

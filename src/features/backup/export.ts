@@ -56,18 +56,23 @@ export async function buildBackup(opts: BackupOptions = {}): Promise<BackupFile>
 
   const settings = includeSettings
     ? await (async () => {
-        const [locale, theme, volumeUnit, measureUnit, defaultIntervalMin, quietHours, dayStartHour, showBreastPump, showTimers] = await Promise.all([
-          getSetting("locale"),
-          getSetting("theme"),
-          getSetting("volumeUnit"),
-          getSetting("measureUnit"),
-          getSetting("defaultIntervalMin"),
-          getSetting("quietHours"),
-          getSetting("dayStartHour"),
-          getSetting("showBreastPump"),
-          getSetting("showTimers"),
-        ]);
-        return { locale, theme, volumeUnit, measureUnit, defaultIntervalMin, quietHours, dayStartHour, showBreastPump, showTimers };
+        const [locale, theme, volumeUnit, measureUnit, defaultIntervalMin, quietHours, dayStartHour, showBreastPump, showTimers, showToday, showBathCard, defaultMilk, defaultBathType] =
+          await Promise.all([
+            getSetting("locale"),
+            getSetting("theme"),
+            getSetting("volumeUnit"),
+            getSetting("measureUnit"),
+            getSetting("defaultIntervalMin"),
+            getSetting("quietHours"),
+            getSetting("dayStartHour"),
+            getSetting("showBreastPump"),
+            getSetting("showTimers"),
+            getSetting("showToday"),
+            getSetting("showBathCard"),
+            getSetting("defaultMilk"),
+            getSetting("defaultBathType"),
+          ]);
+        return { locale, theme, volumeUnit, measureUnit, defaultIntervalMin, quietHours, dayStartHour, showBreastPump, showTimers, showToday, showBathCard, defaultMilk, defaultBathType };
       })()
     : undefined;
 

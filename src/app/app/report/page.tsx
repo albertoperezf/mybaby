@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useApp, useNow } from "@/components/app-context";
 import { Button, Card, PageTitle, Segmented } from "@/components/ui";
 import {
+  useBaths,
   useDiapers,
   useFeedings,
   useMeasurements,
@@ -15,6 +16,7 @@ import {
   useVaccines,
   useVisits,
 } from "@/db/hooks";
+import { bathReport } from "@/features/bath/logic";
 import { formatDose, translateMedUnit } from "@/features/medications/logic";
 import { MILESTONE_BY_CODE } from "@/features/milestones/data";
 import { buildDailyReport } from "@/features/report/summary";
@@ -39,9 +41,9 @@ import {
 import { formatLength, formatVolume, formatWeight } from "@/lib/units";
 import { ageInDays, isPreterm, loadWho, ordinal, percentileOf, type WhoData } from "@/lib/who";
 
-type SectionKey = "daily" | "growth" | "vaccines" | "meds" | "visits" | "milestones";
+type SectionKey = "daily" | "growth" | "vaccines" | "meds" | "bath" | "visits" | "milestones";
 
-const SECTION_KEYS: SectionKey[] = ["daily", "growth", "vaccines", "meds", "visits", "milestones"];
+const SECTION_KEYS: SectionKey[] = ["daily", "growth", "vaccines", "meds", "bath", "visits", "milestones"];
 
 export default function ReportPage() {
   const { baby, settings } = useApp();
@@ -56,6 +58,7 @@ export default function ReportPage() {
     growth: true,
     vaccines: true,
     meds: true,
+    bath: true,
     visits: true,
     milestones: true,
   });
@@ -78,6 +81,8 @@ export default function ReportPage() {
   const measurements = useMeasurements(baby.id);
   const vaccines = useVaccines(baby.id);
   const medications = useMedications(baby.id, since);
+  const baths = useBaths(baby.id, since);
+  const bathData = useMemo(() => bathReport(baths ?? [], days), [baths, days]);
   const visits = useVisits(baby.id);
   const milestones = useMilestones(baby.id);
 
@@ -484,6 +489,66 @@ export default function ReportPage() {
                   </tbody>
                 </table>
               </div>
+            )}
+          </section>
+        )}
+
+        {/* 4b. Baths & skin */}
+        {sections.bath && (
+          <section className="print-avoid-break flex flex-col gap-3 border-t border-line pt-4">
+            <h3 className="text-lg font-extrabold">{t("report.sec.bath")}</h3>
+            {bathData.count === 0 ? (
+              <p className="text-sm text-muted">{t("report.noBaths")}</p>
+            ) : (
+              <>
+                <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  <div className="rounded-2xl border border-line bg-surface2 p-3">
+                    <dt className="text-xs font-semibold text-muted">{t("report.bathCount")}</dt>
+                    <dd className="text-xl font-extrabold tabular-nums">{bathData.count}</dd>
+                  </div>
+                  <div className="rounded-2xl border border-line bg-surface2 p-3">
+                    <dt className="text-xs font-semibold text-muted">{t("report.bathPerWeek")}</dt>
+                    <dd className="text-xl font-extrabold tabular-nums">{dec(bathData.perWeek)}</dd>
+                  </div>
+                  <div className="rounded-2xl border border-line bg-surface2 p-3">
+                    <dt className="text-xs font-semibold text-muted">{t("report.hairWashed")}</dt>
+                    <dd className="text-xl font-extrabold tabular-nums">{bathData.hairWashed}</dd>
+                  </div>
+                  <div className="rounded-2xl border border-line bg-surface2 p-3">
+                    <dt className="text-xs font-semibold text-muted">{t("report.productsUsed")}</dt>
+                    <dd className="text-sm font-semibold">
+                      {bathData.products.length ? bathData.products.map((p) => `${t(`bath.product.${p.product}`)} (${p.n})`).join(", ") : "-"}
+                    </dd>
+                  </div>
+                </dl>
+                <h4 className="text-sm font-bold">{t("report.skinNotes")}</h4>
+                {bathData.skinNotes.length === 0 ? (
+                  <p className="text-sm text-muted">{t("report.noSkinNotes")}</p>
+                ) : (
+                  <div className="overflow-x-auto" tabIndex={0}>
+                    <table className="w-full border-collapse text-left text-sm">
+                      <thead>
+                        <tr className="border-b border-line text-xs uppercase tracking-wide text-muted">
+                          <th className="py-2 pr-3">{t("report.col.date")}</th>
+                          <th className="py-2 pr-3">{t("bath.skin")}</th>
+                          <th className="py-2 pr-3">{t("bath.products")}</th>
+                          <th className="py-2">{t("report.col.note")}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {bathData.skinNotes.map((b) => (
+                          <tr key={b.id} className="border-b border-line/60 last:border-b-0">
+                            <td className="whitespace-nowrap py-2 pr-3">{formatDayTime(b.at, locale)}</td>
+                            <td className="py-2 pr-3 font-semibold">{(b.skin ?? []).map((s) => t(`bath.skin.${s}`)).join(", ")}</td>
+                            <td className="py-2 pr-3">{(b.products ?? []).map((p) => t(`bath.product.${p}`)).join(", ")}</td>
+                            <td className="py-2 text-muted">{b.note ?? ""}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </>
             )}
           </section>
         )}

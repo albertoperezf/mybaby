@@ -46,6 +46,9 @@ export function defaultSettings(): SettingsValues {
     napWindowMin: 0,
     bathIntervalDays: 2,
     showBathCard: true,
+    showToday: true,
+    defaultMilk: "",
+    defaultBathType: "",
   };
 }
 

@@ -44,6 +44,9 @@ describe("milestones repo, blood type, breast/pump pref & backup round-trip", ()
 
     await setSetting("showBreastPump", false);
     await setSetting("showTimers", false);
+    await setSetting("defaultMilk", "formula");
+    await setSetting("defaultBathType", "tub");
+    await setSetting("showToday", false);
 
     const t1 = await toggleMilestone(baby.id, "m4-soc-1", "2026-09-01");
     expect(t1.achieved).toBe(true);
@@ -72,6 +75,9 @@ describe("milestones repo, blood type, breast/pump pref & backup round-trip", ()
     expect(await db.milestones.count()).toBe(1);
     expect(await getSetting("showBreastPump")).toBe(false);
     expect(await getSetting("showTimers")).toBe(false);
+    expect(await getSetting("defaultMilk")).toBe("formula");
+    expect(await getSetting("defaultBathType")).toBe("tub");
+    expect(await getSetting("showToday")).toBe(false);
 
     // Backward-compatible v2 backup without milestones imports cleanly
     const v2 = JSON.parse(json);

@@ -4,15 +4,15 @@ import { useState } from "react";
 import { Card, Segmented, SectionTitle } from "@/components/ui";
 import { useApp } from "@/components/app-context";
 import { useLocale, useT } from "@/i18n";
-import { deviceTz } from "@/lib/time";
+import { dayKey, deviceTz } from "@/lib/time";
 import { formatVolume, toMl, volumeNumber } from "@/lib/units";
 import { sleepSecondsByDay } from "./stats";
 import { useRecent } from "./use-recent";
 
-type Metric = "milk" | "diapers" | "sleep";
+type Metric = "milk" | "diapers" | "sleep" | "baths";
 type Range = 7 | 14 | 30;
 
-const COLOR: Record<Metric, string> = { milk: "var(--feed)", diapers: "var(--diaper)", sleep: "var(--sleep)" };
+const COLOR: Record<Metric, string> = { milk: "var(--feed)", diapers: "var(--diaper)", sleep: "var(--sleep)", baths: "var(--bath)" };
 
 const W = 320;
 const H = 140;
@@ -52,26 +52,30 @@ function Bars({ values, starts, color, label, range, locale }: { values: number[
   );
 }
 
-/** Daily milk, diapers or sleep over the last 7, 14 or 30 days. */
+/** Daily milk, diapers, sleep or baths over the last 7, 14 or 30 days. */
 export function TrendsCard() {
   const { settings } = useApp();
   const t = useT();
   const locale = useLocale();
   const [metric, setMetric] = useState<Metric>("milk");
   const [range, setRange] = useState<Range>(7);
-  const { summary, sleeps, now } = useRecent(range);
-  if (!summary || !sleeps) return <Card className="h-56" aria-label={t("common.loading")} />;
+  const { summary, sleeps, baths, now } = useRecent(range);
+  if (!summary || !sleeps || !baths) return <Card className="h-56" aria-label={t("common.loading")} />;
 
   const unit = settings.volumeUnit;
   const sleepSec = sleepSecondsByDay(sleeps, summary, { tz: deviceTz(), now });
+  const bathsPerDay = summary.map((d) => baths.filter((b) => dayKey(b.at, b.tz, settings.dayStartHour) === d.key).length);
   const values =
     metric === "milk"
       ? summary.map((d) => volumeNumber(d.ml, unit))
       : metric === "diapers"
         ? summary.map((d) => d.diapers)
-        : sleepSec.map((s) => Math.round((s / 3600) * 10) / 10);
+        : metric === "baths"
+          ? bathsPerDay
+          : sleepSec.map((s) => Math.round((s / 3600) * 10) / 10);
   const withData = values.filter((v) => v > 0);
   const avg = withData.length ? withData.reduce((a, v) => a + v, 0) / withData.length : null;
+  const bathTotal = bathsPerDay.reduce((a, n) => a + n, 0);
   const avgText =
     avg === null
       ? "-"
@@ -93,6 +97,7 @@ export function TrendsCard() {
           { value: "milk" as Metric, label: t("trends.milk") },
           { value: "diapers" as Metric, label: t("trends.diapers") },
           { value: "sleep" as Metric, label: t("trends.sleep") },
+          { value: "baths" as Metric, label: t("trends.baths") },
         ]}
       />
       <Bars
@@ -103,7 +108,11 @@ export function TrendsCard() {
         range={range}
         locale={locale}
       />
-      <p className="text-sm font-semibold">{t("trends.average", { value: avgText })}</p>
+      <p className="text-sm font-semibold">
+        {metric === "baths"
+          ? t("trends.bathTotal", { n: bathTotal, days: range, perWeek: (Math.round((bathTotal / range) * 7 * 10) / 10).toString() })
+          : t("trends.average", { value: avgText })}
+      </p>
       <Segmented
         label={t("trends.range")}
         value={range}

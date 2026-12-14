@@ -11,7 +11,7 @@ import { fromLocalInput, toLocalInput } from "@/lib/time";
 import { saveCustomReminder, type CustomReminderInput } from "./actions";
 
 type CustomKind = Exclude<ReminderKind, "feeding-interval">;
-const KINDS: CustomKind[] = ["vitamin", "medication", "appointment", "custom"];
+const KINDS: CustomKind[] = ["vitamin", "medication", "bath", "appointment", "custom"];
 type Repeat = "once" | "daily" | "weekly";
 
 interface Props {
@@ -48,6 +48,12 @@ function ReminderForm({ onClose, editing }: Omit<Props, "open">) {
     setKind(next);
     if (!title.trim() || title === previousDefault) setTitle(t(`reminder.kind.${next}` as MessageKey));
     if (next === "appointment") setRepeat("once");
+    // Bath time starts as a common rhythm: three evenings a week.
+    if (next === "bath" && !existing) {
+      setRepeat("weekly");
+      setDays([1, 3, 5]);
+      setTimes(["19:00"]);
+    }
   }
 
   async function save() {
@@ -75,6 +81,7 @@ function ReminderForm({ onClose, editing }: Omit<Props, "open">) {
         label={t("reminder.type")}
         value={kind}
         onChange={pickKind}
+        className="flex-wrap"
         options={KINDS.map((k) => ({ value: k, label: t(`reminder.kind.${k}` as MessageKey) }))}
       />
       <Field label={t("reminder.title")}>

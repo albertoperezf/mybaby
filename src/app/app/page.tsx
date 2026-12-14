@@ -1,5 +1,6 @@
 "use client";
 
+import { useApp } from "@/components/app-context";
 import { Hero } from "@/features/home/hero";
 import { BathCard } from "@/features/bath/bath-card";
 import { QuickActions } from "@/features/feeding/quick-actions";
@@ -12,6 +13,7 @@ import { useT } from "@/i18n";
 
 export default function HomePage() {
   const t = useT();
+  const { settings } = useApp();
   const { feedings, diapers, sleeps, medications, baths, summary, now } = useRecent(8);
   const ready = summary && feedings && diapers && sleeps && medications && baths;
 
@@ -27,14 +29,16 @@ export default function HomePage() {
           <>
             <VitaminDCard medications={medications} now={now} />
             <BathCard baths={baths} now={now} />
-            <TodayTimeline
-              feedings={feedings}
-              diapers={diapers}
-              sleeps={sleeps}
-              medications={medications}
-              baths={baths}
-              dayStart={summary[summary.length - 1].start}
-            />
+            {settings.showToday && (
+              <TodayTimeline
+                feedings={feedings}
+                diapers={diapers}
+                sleeps={sleeps}
+                medications={medications}
+                baths={baths}
+                dayStart={summary[summary.length - 1].start}
+              />
+            )}
           </>
         ) : (
           <div className="h-40" aria-label={t("common.loading")} />

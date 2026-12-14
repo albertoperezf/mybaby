@@ -1,4 +1,4 @@
-import type { Bath, BathType } from "@/db/types";
+import { BATH_PRODUCTS, type Bath, type BathProduct, type BathType } from "@/db/types";
 import type { TFn } from "@/i18n";
 import { addLogicalDays, dayKey, startOfLogicalDay } from "@/lib/time";
 
@@ -7,8 +7,9 @@ export const CORD_DAYS = 14;
 export const BATH_INTERVALS = [1, 2, 3] as const;
 export const BATH_DURATIONS = [5, 10, 15, 20] as const;
 
-/** Newborns default to a sponge bath; after that, whatever the family used last (a tub to start). */
-export function defaultBathType(ageDays: number, last?: BathType): BathType {
+/** The family's chosen default wins; otherwise newborns get a sponge bath and older babies whatever was used last (a tub to start). */
+export function defaultBathType(ageDays: number, last?: BathType, preferred?: BathType | ""): BathType {
+  if (preferred) return preferred;
   if (ageDays < CORD_DAYS) return "sponge";
   return last ?? "tub";
 }
@@ -52,4 +53,26 @@ export function bathExtras(b: Pick<Bath, "products" | "skin" | "mood">, t: TFn):
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+export interface BathReport {
+  count: number;
+  perWeek: number;
+  hairWashed: number;
+  /** Products in a fixed order, with how many baths used each. */
+  products: { product: BathProduct; n: number }[];
+  /** Baths with a skin observation, newest first: what a pediatrician looks at. */
+  skinNotes: Bath[];
+}
+
+/** Summary for the pediatrician report over `days` days. */
+export function bathReport(baths: Bath[], days: number): BathReport {
+  const count = baths.length;
+  return {
+    count,
+    perWeek: Math.round((count / days) * 7 * 10) / 10,
+    hairWashed: baths.filter((b) => b.hairWashed).length,
+    products: BATH_PRODUCTS.map((product) => ({ product, n: baths.filter((b) => b.products?.includes(product)).length })).filter((p) => p.n > 0),
+    skinNotes: baths.filter((b) => b.skin?.length).sort((a, b) => b.at - a.at),
+  };
 }

@@ -45,7 +45,7 @@ export function BathCard({ baths, now }: { baths: Bath[]; now: number }) {
     if (logging.current) return;
     logging.current = true;
     try {
-      const type = defaultBathType(ageInDays(baby.birthDate, toDateInput(Date.now())), last?.type);
+      const type = defaultBathType(ageInDays(baby.birthDate, toDateInput(Date.now())), last?.type, settings.defaultBathType);
       await logBath([baby.id], { at: Date.now(), type });
       trackFeature("bath_logged");
     } finally {

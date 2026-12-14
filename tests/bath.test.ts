@@ -5,7 +5,7 @@ import type { Bath } from "@/db/types";
 import { bathSchema } from "@/db/zod";
 import { buildBackup, buildCsv } from "@/features/backup/export";
 import { detectCsvKind, importBackupText, importCsvText } from "@/features/backup/import";
-import { bathDetails, bathExtras, bathWeek, defaultBathType } from "@/features/bath/logic";
+import { bathDetails, bathExtras, bathReport, bathWeek, defaultBathType } from "@/features/bath/logic";
 import { normalizeTrackers, toggleTracker } from "@/features/home/trackers";
 import { buildDaySummary } from "@/features/summary/day-summary";
 import { SYNC_TABLES } from "@/features/sync/engine";
@@ -22,6 +22,27 @@ describe("bath logic", () => {
     expect(defaultBathType(10, "tub")).toBe("sponge");
     expect(defaultBathType(20)).toBe("tub");
     expect(defaultBathType(20, "shower")).toBe("shower");
+    // A family default always wins, even for a newborn.
+    expect(defaultBathType(3, "shower", "tub")).toBe("tub");
+    expect(defaultBathType(30, "shower", "")).toBe("shower");
+  });
+
+  it("summarises baths for the pediatrician report", () => {
+    const r = bathReport(
+      [
+        bath({ hairWashed: true, products: ["soap", "lotion"], skin: ["dry"], at: 100 }),
+        bath({ id: "B2", products: ["lotion"], at: 200 }),
+        bath({ id: "B3", skin: ["rash", "cradleCap"], at: 300 }),
+      ],
+      14,
+    );
+    expect(r).toMatchObject({ count: 3, perWeek: 1.5, hairWashed: 1 });
+    expect(r.products).toEqual([
+      { product: "soap", n: 1 },
+      { product: "lotion", n: 2 },
+    ]);
+    expect(r.skinNotes.map((b) => b.id)).toEqual(["B3", "B1"]);
+    expect(bathReport([], 7)).toMatchObject({ count: 0, perWeek: 0, products: [], skinNotes: [] });
   });
 
   it("counts baths per day for the last week, ignoring future entries", () => {

@@ -12,10 +12,19 @@ async function onboard(page: Page, name = "Ada") {
 async function openPreferences(page: Page) {
   await page.getByRole("link", { name: "Settings" }).first().click();
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
-  const trigger = page.getByRole("button", { name: /Preferences/ });
-  if (await trigger.isVisible()) {
-    if ((await trigger.getAttribute("aria-expanded")) === "false") await trigger.click();
-  }
+  await expandSection(page, /Preferences/);
+}
+
+/** Settings cards are accordions on phones; open one if it's closed. */
+async function expandSection(page: Page, name: RegExp) {
+  const trigger = page.getByRole("button", { name });
+  if ((await trigger.isVisible()) && (await trigger.getAttribute("aria-expanded")) === "false") await trigger.click();
+}
+
+async function openHomeSettings(page: Page) {
+  await page.getByRole("link", { name: "Settings" }).first().click();
+  await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+  await expandSection(page, /Home screen/);
 }
 
 test.describe("feeding log", () => {
@@ -599,6 +608,7 @@ test.describe("home trackers", () => {
 
     await openPreferences(page);
     await expect(page.getByText("Turn off for bottle-only feeding to hide breast and pump timers and log tabs.")).toBeVisible();
+    await expandSection(page, /Home screen/);
     await page.getByRole("switch", { name: "Show timers on Home" }).click();
     await expect(page.getByText("Turn off for bottle-only feeding to hide breast and pump in Quick log.")).toBeVisible();
 
@@ -707,7 +717,7 @@ test.describe("home trackers", () => {
 
     await page.reload();
     await expect(page.getByRole("region", { name: "At a glance" }).getByRole("listitem")).toHaveCount(3);
-    await openPreferences(page);
+    await openHomeSettings(page);
     await expect(page.getByRole("radio", { name: "Compact" })).toHaveAttribute("aria-checked", "true");
   });
 });
@@ -891,7 +901,7 @@ test.describe("baths", () => {
     // Hiding the card is undoable and can be reversed from Settings.
     await card.getByRole("button", { name: "Hide card" }).click();
     await expect(page.getByRole("heading", { name: "Bath time" })).toHaveCount(0);
-    await openPreferences(page);
+    await openHomeSettings(page);
     await page.getByRole("switch", { name: "Show bath card on Home" }).click();
     await page.getByRole("link", { name: "Home" }).first().click();
     await expect(page.getByRole("heading", { name: "Bath time" })).toBeVisible();
@@ -963,6 +973,70 @@ test.describe("baths", () => {
     const sheet = page.getByRole("dialog");
     await expect(sheet.getByRole("radio", { name: "Bath", exact: true })).toHaveAttribute("aria-checked", "true");
     await expect(sheet.getByRole("button", { name: "Log bath" })).toBeVisible();
+  });
+
+  test("baths show up in trends, the pediatrician report and as a reminder preset", async ({ page }) => {
+    await onboard(page);
+    await page.getByRole("button", { name: "Quick log" }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByRole("radio", { name: "Bath", exact: true }).click();
+    await sheet.getByRole("button", { name: "More details" }).click();
+    await sheet.getByRole("button", { name: "Dry", exact: true }).click();
+    await sheet.getByRole("button", { name: "Lotion or cream", exact: true }).click();
+    await sheet.getByRole("button", { name: "Log bath" }).click();
+    await expect(page.getByText("Bath logged: Sponge bath")).toBeVisible();
+
+    await page.getByRole("link", { name: "Log", exact: true }).first().click();
+    await page.getByRole("radio", { name: "Baths", exact: true }).click();
+    await expect(page.getByRole("img", { name: "Baths per day, last 7 days" })).toBeVisible();
+    await expect(page.getByText("1 in 7 days · about 1 a week")).toBeVisible();
+
+    await page.goto("/app/report");
+    const report = page.getByRole("heading", { name: "Baths & skin" });
+    await expect(report).toBeVisible();
+    await expect(page.getByRole("cell", { name: "Dry", exact: true })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "Lotion or cream", exact: true })).toBeVisible();
+
+    await page.getByRole("link", { name: "Reminders" }).first().click();
+    await page.getByRole("button", { name: "Add reminder" }).click();
+    const rem = page.getByRole("dialog");
+    await rem.getByRole("radio", { name: "Bath time" }).click();
+    await expect(rem.getByLabel("Title")).toHaveValue("Bath time");
+    await expect(rem.getByRole("radio", { name: "Weekly" })).toHaveAttribute("aria-checked", "true");
+    await expect(rem.getByRole("button", { name: "Wed", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(rem.getByRole("button", { name: "Tue", exact: true })).toHaveAttribute("aria-pressed", "false");
+    await rem.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Bath time", { exact: true }).first()).toBeVisible();
+  });
+});
+
+test.describe("defaults and a leaner Home", () => {
+  test.use({ colorScheme: "light" });
+
+  test("default milk and bath type are used for one-tap logs, and the Today strip can be hidden", async ({ page }) => {
+    await onboard(page);
+    await openPreferences(page);
+    await page.getByLabel("Default milk for bottles").selectOption("formula");
+    await page.getByLabel("Default bath type").selectOption("tub");
+
+    await page.getByRole("link", { name: "Home" }).first().click();
+    await page.getByRole("button", { name: "Log 3 oz" }).click();
+    await page.getByRole("region", { name: "Bath time" }).getByRole("button", { name: "Log a bath" }).click();
+    await expect(page.getByText("Bath logged: Tub")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Today" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Quick log" }).click();
+    await expect(page.getByRole("dialog").getByRole("button", { name: /More options · Formula/ })).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("link", { name: "Log", exact: true }).first().click();
+    await expect(page.getByText("Formula", { exact: true })).toBeVisible();
+
+    await openHomeSettings(page);
+    await page.getByRole("switch", { name: "Show today's entries on Home" }).click();
+    await page.getByRole("link", { name: "Home" }).first().click();
+    await expect(page.getByRole("region", { name: "At a glance" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Today" })).toHaveCount(0);
   });
 });
 

@@ -171,7 +171,7 @@ export type Schedule =
   | { type: "daily"; times: string[] } // "HH:mm", device-local
   | { type: "weekly"; days: number[]; times: string[] }; // days: 0 = Sunday
 
-export type ReminderKind = "feeding-interval" | "medication" | "vitamin" | "appointment" | "vaccine" | "custom";
+export type ReminderKind = "feeding-interval" | "medication" | "vitamin" | "appointment" | "vaccine" | "bath" | "custom";
 
 export interface Reminder {
   id: ID;
@@ -235,6 +235,12 @@ export interface SettingsValues {
   /** Days between baths the bath tracker counts toward. */
   bathIntervalDays: number;
   showBathCard: boolean;
+  /** The "Today" strip of entries on Home. */
+  showToday: boolean;
+  /** Milk type new bottle feeds start with; "" = none. */
+  defaultMilk: MilkType | "";
+  /** Bath type new baths start with; "" = automatic (sponge for newborns, then the last one used). */
+  defaultBathType: BathType | "";
 }
 
 export type SettingKey = keyof SettingsValues;

@@ -59,7 +59,7 @@ export function QuickActions() {
                 )}
                 onClick={() => {
                   flash(key);
-                  void logFeeding([baby.id], { at: Date.now(), amountMl: p.ml, enteredUnit: unit });
+                  void logFeeding([baby.id], { at: Date.now(), amountMl: p.ml, enteredUnit: unit, milk: settings.defaultMilk || undefined });
                 }}
                 aria-label={p.isLast ? t("home.logLast", { amount: p.label }) : t("home.logAmount", { amount: p.label })}
               >

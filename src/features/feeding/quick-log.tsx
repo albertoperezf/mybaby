@@ -218,7 +218,7 @@ function QuickLogForm({
   const [targets, setTargets] = useState<ID[]>([baby.id]);
   const [amount, setAmount] = useState(feeding?.amountMl !== undefined ? String(volumeNumber(feeding.amountMl, editUnit)) : "");
   const [formUnit, setFormUnit] = useState<"oz" | "ml">(editUnit);
-  const [milk, setMilk] = useState<MilkType | "">(feeding?.milk ?? "");
+  const [milk, setMilk] = useState<MilkType | "">(feeding ? (feeding.milk ?? "") : settings.defaultMilk);
   const [side, setSide] = useState<"left" | "right" | "both">(feeding?.side ?? "both");
   const [durationMin, setDurationMin] = useState(
     feeding?.durationSec ? String(Math.max(1, Math.round(feeding.durationSec / 60))) : "15",
@@ -235,7 +235,7 @@ function QuickLogForm({
   const [showDiaperMore, setShowDiaperMore] = useState(Boolean(diaper?.color || diaper?.consistency || diaper?.rash));
 
   const [ageDays] = useState(() => ageInDays(baby.birthDate, toDateInput(Date.now())));
-  const [bathType, setBathType] = useState<BathType>(bath?.type ?? defaultBathType(ageDays, lastBathType));
+  const [bathType, setBathType] = useState<BathType>(bath?.type ?? defaultBathType(ageDays, lastBathType, settings.defaultBathType));
   const [bathMinutes, setBathMinutes] = useState<string>(bath?.durationMin ? String(bath.durationMin) : "");
   const [hairWashed, setHairWashed] = useState(bath?.hairWashed ?? false);
   const [products, setProducts] = useState<BathProduct[]>(bath?.products ?? []);
@@ -545,6 +545,7 @@ function QuickLogForm({
                 onClick={() => setShowMore((v) => !v)}
               >
                 {t("quick.moreOptions")}
+                {milk && !showMore && <span className="font-normal text-muted">· {t(`quick.${milk}`)}</span>}
                 {showMore ? <ChevronUp aria-hidden className="size-4 text-muted" /> : <ChevronDown aria-hidden className="size-4 text-muted" />}
               </button>
               {showMore && (
